@@ -66,7 +66,7 @@ jobs:
             charts/cnds/artifacthub-repo.yml:application/vnd.cncf.artifacthub.repository-metadata.layer.v1.yaml
 
       - name: Attach chart to the GitHub Release
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           files: ${{ steps.chart.outputs.name }}-${{ steps.chart.outputs.version }}.tgz
 
