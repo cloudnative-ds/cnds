@@ -1,0 +1,146 @@
+name: Release
+
+# Builds, signs and publishes the component images to GHCR on a version tag.
+# Nothing is published on branch pushes or PRs — only on tags like v0.1.0.
+# Actions are pinned by SHA (OpenSSF scorecard); images carry an SBOM, SLSA
+# provenance and a keyless cosign signature (Sigstore OIDC).
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Image tag to publish (e.g. v0.1.0)"
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  images:
+    name: ${{ matrix.image }}
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+      id-token: write
+      attestations: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # operator/update-server/update-mirror Containerfiles COPY prebuilt bin/* (gobuild: true);
+          # the rest build self-contained from their own images/<name> context.
+          - { image: operator,      context: .,                 file: images/operator/Containerfile,      gobuild: true }
+          - { image: update-server, context: .,                 file: images/update-server/Containerfile, gobuild: true }
+          - { image: update-mirror, context: .,                 file: images/update-mirror/Containerfile, gobuild: true }
+          - { image: dc,            context: images/dc,         file: images/dc/Containerfile }
+          - { image: toolbox,       context: images/toolbox,    file: images/toolbox/Containerfile }
+          - { image: fileserver,    context: images/fileserver, file: images/fileserver/Containerfile }
+          - { image: radius,        context: images/radius,     file: images/radius/Containerfile }
+          - { image: ldap-proxy,    context: images/ldap-proxy, file: images/ldap-proxy/Containerfile }
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Resolve tag
+        id: ver
+        run: echo "tag=${{ github.event.inputs.tag || github.ref_name }}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Go
+        if: matrix.gobuild
+        uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5 # v5.5.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Build Go binaries
+        if: matrix.gobuild
+        run: make build
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@37fe631027851001ddb9b187196cc803df7f5f0e # v4.3.0
+
+      - name: Log in to GHCR
+        uses: docker/login-action@650006c6eb7dba73a995cc03b0b2d7f5ca915bee # v4.2.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+
+      - name: Build & push
+        id: build
+        uses: docker/build-push-action@bcafcacb16a39f128d818304e6c9c0c18556b85f # v7.1.0
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          push: true
+          sbom: true
+          provenance: mode=max
+          tags: |
+            ${{ env.REGISTRY }}/${{ github.repository }}/${{ matrix.image }}:${{ steps.ver.outputs.tag }}
+            ${{ env.REGISTRY }}/${{ github.repository }}/${{ matrix.image }}:latest
+
+      - name: Sign image (keyless)
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+          IMAGE: ${{ env.REGISTRY }}/${{ github.repository }}/${{ matrix.image }}
+        run: cosign sign --yes "${IMAGE}@${DIGEST}"
+
+  # update-mirror also ships as a standalone CLI (airgap: mirror Windows updates to a
+  # local dir or an OCI registry from a pivot host, à la oc-mirror). Cross-compiled.
+  update-mirror-cli:
+    name: update-mirror CLI (${{ matrix.goos }}/${{ matrix.goarch }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { goos: linux,   goarch: amd64 }
+          - { goos: linux,   goarch: arm64 }
+          - { goos: darwin,  goarch: amd64 }
+          - { goos: darwin,  goarch: arm64 }
+          - { goos: windows, goarch: amd64 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5 # v5.5.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Build
+        env:
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+          CGO_ENABLED: "0"
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          EXT=""; [ "${{ matrix.goos }}" = "windows" ] && EXT=".exe"
+          go build -trimpath -ldflags "-s -w -X main.version=${TAG}" \
+            -o "update-mirror_${{ matrix.goos }}_${{ matrix.goarch }}${EXT}" ./cmd/update-mirror
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: update-mirror-${{ matrix.goos }}-${{ matrix.goarch }}
+          path: update-mirror_*
+
+  publish-cli:
+    name: Publish CLI to the release
+    needs: update-mirror-cli
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: update-mirror-*
+          merge-multiple: true
+      - name: Checksums
+        run: sha256sum update-mirror_* > update-mirror_checksums.txt
+      - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        with:
+          files: |
+            update-mirror_*
+            update-mirror_checksums.txt

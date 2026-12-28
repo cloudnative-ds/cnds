@@ -1,0 +1,17 @@
+# update-mirror — the CNDS update mirror (internet zone): a single static Go binary, its own image, FROM scratch.
+# It mirrors update metadata + content from the Microsoft upstream (MS-WSUSSS) and publishes to an S3 transit
+# bucket and/or an OCI registry. TLS to a public OCI registry / S3 uses the standard CA bundle; the Microsoft
+# upstream (the mirror's only upstream) chains to "Microsoft Root Certificate Authority 2011", which is NOT in
+# the public (Mozilla) trust store, so it is baked into the bundle below — the mirror verifies Microsoft out of
+# the box, trust still scoped to Microsoft's own root. spec.upstream.sslCertBundleRef overrides it when needed
+# (e.g. a TLS-intercepting corporate proxy). Not bundled with any other binary.
+FROM alpine:3 AS certs
+RUN apk add --no-cache ca-certificates
+COPY images/update-mirror/microsoft-root-ca-2011.pem /tmp/ms2011.pem
+RUN cat /tmp/ms2011.pem >> /etc/ssl/certs/ca-certificates.crt
+
+FROM scratch
+COPY --from=certs /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY bin/update-mirror /update-mirror
+USER 65532:65532
+ENTRYPOINT ["/update-mirror"]

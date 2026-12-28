@@ -1,0 +1,57 @@
+<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/">
+    <s:Body xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+        <SyncUpdatesResponse
+            xmlns="http://www.microsoft.com/SoftwareDistribution/Server/ClientWebService">
+            <SyncUpdatesResult>
+                <NewUpdates>
+                    <UpdateInfo>
+                        <ID>{revision_id1}</ID>
+                        <Deployment>
+                            <ID>{deployment_id1}</ID>
+                            <Action>Install</Action>
+                            <IsAssigned>true</IsAssigned>
+                            <LastChangeTime>{last_change}</LastChangeTime>
+                            <AutoSelect>0</AutoSelect>
+                            <AutoDownload>0</AutoDownload>
+                            <SupersedenceBehavior>0</SupersedenceBehavior>
+                            <FlagBitmask>0</FlagBitmask>
+                        </Deployment>
+                        <IsLeaf>true</IsLeaf>
+                        <Xml>&lt;UpdateIdentity UpdateID="{uuid1}" RevisionNumber="204"
+                            /&gt;&lt;Properties UpdateType="Software" ExplicitlyDeployable="true"
+                            AutoSelectOnWebSites="true"
+                            /&gt;&lt;Relationships&gt;&lt;BundledUpdates&gt;&lt;UpdateIdentity
+                            UpdateID="{uuid2}" RevisionNumber="204"
+                            /&gt;&lt;/BundledUpdates&gt;&lt;/Relationships&gt;</Xml>
+                    </UpdateInfo>
+                    <UpdateInfo>
+                        <ID>{revision_id2}</ID>
+                        <Deployment>
+                            <ID>{deployment_id2}</ID>
+                            <Action>Bundle</Action>
+                            <IsAssigned>true</IsAssigned>
+                            <LastChangeTime>{last_change}</LastChangeTime>
+                            <AutoSelect>0</AutoSelect>
+                            <AutoDownload>0</AutoDownload>
+                            <SupersedenceBehavior>0</SupersedenceBehavior>
+                            <FlagBitmask>0</FlagBitmask>
+                        </Deployment>
+                        <IsLeaf>true</IsLeaf>
+                        <Xml>&lt;UpdateIdentity UpdateID="{uuid2}" RevisionNumber="204"
+                            /&gt;&lt;Properties UpdateType="Software"
+                            /&gt;&lt;Relationships&gt;&lt;/Relationships&gt;&lt;ApplicabilityRules&gt;&lt;IsInstalled&gt;&lt;False
+                            /&gt;&lt;/IsInstalled&gt;&lt;IsInstallable&gt;&lt;True
+                            /&gt;&lt;/IsInstallable&gt;&lt;/ApplicabilityRules&gt;</Xml>
+                    </UpdateInfo>
+                </NewUpdates>
+                <Truncated>false</Truncated>
+                <NewCookie>
+                    <Expiration>{expire}</Expiration>
+                    <EncryptedData>{cookie}</EncryptedData>
+                </NewCookie>
+                <DriverSyncNotNeeded>false</DriverSyncNotNeeded>
+            </SyncUpdatesResult>
+        </SyncUpdatesResponse>
+    </s:Body>
+</s:Envelope>

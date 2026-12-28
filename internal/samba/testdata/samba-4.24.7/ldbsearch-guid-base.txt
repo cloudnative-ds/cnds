@@ -1,0 +1,12 @@
+# record 1
+dn: CN=Administrator,CN=Users,DC=j1,DC=cnds,DC=test
+userAccountControl: 512
+pwdLastSet: 134392181383133666
+sAMAccountName: Administrator
+memberOf: CN=Domain Admins,CN=Users,DC=j1,DC=cnds,DC=test
+memberOf: CN=Schema Admins,CN=Users,DC=j1,DC=cnds,DC=test
+memberOf: CN=Enterprise Admins,CN=Users,DC=j1,DC=cnds,DC=test
+memberOf: CN=Group Policy Creator Owners,CN=Users,DC=j1,DC=cnds,DC=test
+memberOf: CN=Administrators,CN=Builtin,DC=j1,DC=cnds,DC=test
+
+# returned 1 records

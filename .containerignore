@@ -1,0 +1,11 @@
+*
+!bin/manager
+!bin/agent
+!bin/ces-server
+!bin/update-server
+!bin/update-mirror
+# update-mirror bakes the Microsoft Root CA 2011 (not in the public trust) into its bundle (see its
+# Containerfile); the build context must carry that vendored cert.
+!images
+!images/update-mirror
+!images/update-mirror/microsoft-root-ca-2011.pem

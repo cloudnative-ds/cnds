@@ -1,0 +1,29 @@
+Record added successfully
+### multi A
+  Name=, Records=2, Children=0
+    A: 192.0.2.11 (flags=f0, serial=7, ttl=900)
+    A: 192.0.2.12 (flags=f0, serial=8, ttl=900)
+rc=0
+### v6 AAAA
+  Name=, Records=1, Children=0
+    AAAA: 2001:0db8:0000:0000:0000:0000:0000:0001 (flags=f0, serial=9, ttl=900)
+rc=0
+### alias CNAME
+  Name=, Records=1, Children=0
+    CNAME: dc-0.j1.cnds.test. (flags=f0, serial=5, ttl=900)
+rc=0
+### _svc._tcp SRV
+  Name=, Records=1, Children=0
+    SRV: dc-0.j1.cnds.test. (443, 0, 100) (flags=f0, serial=4, ttl=900)
+rc=0
+### txt2 TXT
+  Name=, Records=1, Children=0
+    TXT: "hello world" (flags=f0, serial=10, ttl=900)
+rc=0
+### probe-txt TXT
+  Name=, Records=1, Children=0
+    TXT: "hello","world" (flags=f0, serial=3, ttl=900)
+rc=0
+### absent A
+ERROR(runtime): Record or zone does not exist. [WERR_DNS_ERROR_NAME_DOES_NOT_EXIST] - (9714, 'WERR_DNS_ERROR_NAME_DOES_NOT_EXIST')
+rc=255

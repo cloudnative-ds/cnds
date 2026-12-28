@@ -1,0 +1,113 @@
+# ClusterRole de l'opérateur, lié UNIQUEMENT par RoleBinding dans les namespaces surveillés (jamais de
+# ClusterRoleBinding) : aucun droit à l'échelle du cluster. Règles synchronisées depuis config/ (hack/chart-sync.sh).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "cnds.fullname" . }}-manager-role
+  labels: {{- include "cnds.labels" . | nindent 4 }}
+{{ .Files.Get "files/manager-rules.yaml" }}
+---
+# ClusterRole des droits d'annuaire d'un DC Managed ; l'opérateur ne le DÉTIENT pas, il peut seulement
+# le lier (verbe bind restreint) au ServiceAccount du DC dans le namespace du domaine.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: cnds-dc-directory-role
+  labels: {{- include "cnds.labels" . | nindent 4 }}
+{{ .Files.Get "files/dc-directory-rules.yaml" }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ include "cnds.serviceAccountName" . }}
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "cnds.labels" . | nindent 4 }}
+---
+# Élection de leader, dans le namespace de l'opérateur seulement.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ include "cnds.fullname" . }}-leader-election
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "cnds.labels" . | nindent 4 }}
+rules:
+- apiGroups: ["coordination.k8s.io"]
+  resources: ["leases"]
+  verbs: ["get","list","watch","create","update","patch","delete"]
+- apiGroups: [""]
+  resources: ["events"]
+  verbs: ["create","patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ include "cnds.fullname" . }}-leader-election
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "cnds.labels" . | nindent 4 }}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: {{ include "cnds.fullname" . }}-leader-election}
+subjects:
+- {kind: ServiceAccount, name: {{ include "cnds.serviceAccountName" . }}, namespace: {{ .Release.Namespace }}}
+{{- range .Values.createNamespaces }}
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ . }}
+  labels:
+    {{- include "cnds.labels" $ | nindent 4 }}
+    {{- with $.Values.podSecurity }}
+    {{- if .enforce }}
+    pod-security.kubernetes.io/enforce: {{ .enforce | quote }}
+    {{- end }}
+    {{- if .warn }}
+    pod-security.kubernetes.io/warn: {{ .warn | quote }}
+    {{- end }}
+    {{- if .audit }}
+    pod-security.kubernetes.io/audit: {{ .audit | quote }}
+    {{- end }}
+    {{- end }}
+{{- end }}
+{{- range .Values.watchNamespaces }}
+---
+# Droits de l'opérateur dans ce namespace surveillé.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ include "cnds.fullname" $ }}-manager
+  namespace: {{ . }}
+  labels: {{- include "cnds.labels" $ | nindent 4 }}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: {{ include "cnds.fullname" $ }}-manager-role}
+subjects:
+- {kind: ServiceAccount, name: {{ include "cnds.serviceAccountName" $ }}, namespace: {{ $.Release.Namespace }}}
+---
+# Le Job de miroir patche lui-même UpdateMirror.status.lastRun (il a produit les chiffres ET détient les creds
+# de destination) : l'opérateur ne lit donc jamais la destination (plus aucun secrets:get). Identité + droit
+# MINIMAL, statiques (l'opérateur ne crée aucun RBAC) : patch du seul sous-status updatemirrors/status.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: update-mirror-job
+  namespace: {{ . }}
+  labels: {{- include "cnds.labels" $ | nindent 4 }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: update-mirror-job
+  namespace: {{ . }}
+  labels: {{- include "cnds.labels" $ | nindent 4 }}
+rules:
+- apiGroups: ["cnds.dev"]
+  resources: ["updatemirrors/status"]
+  verbs: ["patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: update-mirror-job
+  namespace: {{ . }}
+  labels: {{- include "cnds.labels" $ | nindent 4 }}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: update-mirror-job}
+subjects:
+- {kind: ServiceAccount, name: update-mirror-job, namespace: {{ . }}}
+{{- end }}

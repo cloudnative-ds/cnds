@@ -1,0 +1,572 @@
+apiVersion: v2
+name: cnds
+description: >-
+  CNDS (Cloud Native Directory Services) — a managed Active Directory on Samba for Kubernetes:
+  domain controllers, directory objects, Group Policy, file servers, certificate enrollment,
+  RADIUS, Windows updates and backup/restore, all as cnds.dev/v1alpha1 resources.
+type: application
+# Chart version — bumped on any chart change.
+version: 0.0.3
+# Operator/images version this chart deploys.
+appVersion: "0.0.3"
+kubeVersion: ">=1.30.0-0"
+home: https://cnds.dev
+sources:
+  - https://github.com/cloudnative-ds/cnds
+keywords:
+  - active-directory
+  - samba
+  - directory
+  - domain-controller
+  - kerberos
+  - ldap
+  - group-policy
+  - pki
+  - radius
+  - wsus
+maintainers:
+  - name: The CNDS Authors
+    url: https://github.com/cloudnative-ds/cnds
+icon: https://cnds.dev/favicon.svg
+annotations:
+  artifacthub.io/license: Apache-2.0
+  artifacthub.io/operator: "true"
+  artifacthub.io/category: security
+  artifacthub.io/prerelease: "true"
+  artifacthub.io/links: |
+    - name: source
+      url: https://github.com/cloudnative-ds/cnds
+    - name: documentation
+      url: https://cnds.dev
+  artifacthub.io/images: |
+    - name: operator
+      image: ghcr.io/cloudnative-ds/cnds/operator:v0.0.25
+    - name: dc
+      image: ghcr.io/cloudnative-ds/cnds/dc:v0.0.2
+    - name: dcMSSNTP
+      image: ghcr.io/cloudnative-ds/cnds/dc-mssntp:v0.0.2
+    - name: chrony
+      image: ghcr.io/cloudnative-ds/cnds/chrony:v0.0.2
+    - name: fileServer
+      image: ghcr.io/cloudnative-ds/cnds/fileserver:v0.0.2
+    - name: radius
+      image: ghcr.io/cloudnative-ds/cnds/radius:v0.0.2
+    - name: ldapProxy
+      image: ghcr.io/cloudnative-ds/cnds/ldap-proxy:v0.0.2
+    - name: updateServer
+      image: ghcr.io/cloudnative-ds/cnds/update-server:v0.0.3
+    - name: updateMirror
+      image: ghcr.io/cloudnative-ds/cnds/update-mirror:v0.0.3
+  artifacthub.io/crds: |
+    - kind: SambaCertEnrollment
+      version: cnds.dev/v1alpha1
+      name: sambacertenrollments.cnds.dev
+      displayName: SambaCertEnrollment
+      description: SambaCertEnrollment is an MS-XCEP/MS-WSTEP certificate enrollment endpoint backed by OpenBao PKI,
+    - kind: SambaCertRevocation
+      version: cnds.dev/v1alpha1
+      name: sambacertrevocations.cnds.dev
+      displayName: SambaCertRevocation
+      description: SambaCertRevocation revokes a certificate on the OpenBao PKI of a SambaCertEnrollment.
+    - kind: SambaComputer
+      version: cnds.dev/v1alpha1
+      name: sambacomputers.cnds.dev
+      displayName: SambaComputer
+      description: SambaComputer declares a domain computer account and an Offline Domain Join (ODJ) blob for it.
+    - kind: SambaDNSRecord
+      version: cnds.dev/v1alpha1
+      name: sambadnsrecords.cnds.dev
+      displayName: SambaDNSRecord
+      description: SambaDNSRecord is a record of the AD zone of a Managed domain.
+    - kind: SambaDNSZone
+      version: cnds.dev/v1alpha1
+      name: sambadnszones.cnds.dev
+      displayName: SambaDNSZone
+      description: SambaDNSZone is a DNS zone (forward or reverse) of a Managed domain's AD DNS.
+    - kind: SambaDomainBackup
+      version: cnds.dev/v1alpha1
+      name: sambadomainbackups.cnds.dev
+      displayName: SambaDomainBackup
+      description: SambaDomainBackup is a point-in-time backup of a SambaDomain.
+    - kind: SambaDomainRestore
+      version: cnds.dev/v1alpha1
+      name: sambadomainrestores.cnds.dev
+      displayName: SambaDomainRestore
+      description: 'SambaDomainRestore is the disaster-recovery trigger: apply one pointing at a backup and the operator'
+    - kind: SambaDomainRO
+      version: cnds.dev/v1alpha1
+      name: sambadomainros.cnds.dev
+      displayName: SambaDomainRO
+      description: SambaDomainRO is a Read-Only Domain Controller replica of a remote read-write domain (edge/branch site).
+    - kind: SambaDomain
+      version: cnds.dev/v1alpha1
+      name: sambadomains.cnds.dev
+      displayName: SambaDomain
+      description: SambaDomain is an Active Directory domain served by Samba DCs.
+    - kind: SambaFederation
+      version: cnds.dev/v1alpha1
+      name: sambafederations.cnds.dev
+      displayName: SambaFederation
+      description: SambaFederation renders a SambaServiceAccount's output into an IdP federation configuration for a target.
+    - kind: SambaFileServer
+      version: cnds.dev/v1alpha1
+      name: sambafileservers.cnds.dev
+      displayName: SambaFileServer
+      description: SambaFileServer is an SMB file server joined to a domain, local or external.
+    - kind: SambaGMSA
+      version: cnds.dev/v1alpha1
+      name: sambagmsas.cnds.dev
+      displayName: SambaGMSA
+      description: SambaGMSA is a Group Managed Service Account of a Managed domain.
+    - kind: SambaGroupPolicy
+      version: cnds.dev/v1alpha1
+      name: sambagrouppolicies.cnds.dev
+      displayName: SambaGroupPolicy
+      description: SambaGroupPolicy is a Group Policy Object of a Managed domain.
+    - kind: SambaGroup
+      version: cnds.dev/v1alpha1
+      name: sambagroups.cnds.dev
+      displayName: SambaGroup
+      description: SambaGroup is a security group of a Managed domain.
+    - kind: SambaOrganizationalUnit
+      version: cnds.dev/v1alpha1
+      name: sambaorganizationalunits.cnds.dev
+      displayName: SambaOrganizationalUnit
+      description: SambaOrganizationalUnit is an organizational unit of a Managed domain.
+    - kind: SambaPasswordPolicy
+      version: cnds.dev/v1alpha1
+      name: sambapasswordpolicies.cnds.dev
+      displayName: SambaPasswordPolicy
+      description: SambaPasswordPolicy is a fine-grained password policy (PSO) applied to specific users/groups.
+    - kind: SambaRadius
+      version: cnds.dev/v1alpha1
+      name: sambaradiuses.cnds.dev
+      displayName: SambaRadius
+      description: SambaRadius is a FreeRADIUS server authenticating with EAP-TLS against a trusted CA.
+    - kind: SambaScheduledBackup
+      version: cnds.dev/v1alpha1
+      name: sambascheduledbackups.cnds.dev
+      displayName: SambaScheduledBackup
+      description: SambaScheduledBackup creates SambaDomainBackup objects on a cron schedule and prunes old ones.
+    - kind: SambaServiceAccount
+      version: cnds.dev/v1alpha1
+      name: sambaserviceaccounts.cnds.dev
+      displayName: SambaServiceAccount
+      description: SambaServiceAccount is a read-only directory bind account plus its connection Secret.
+    - kind: SambaSite
+      version: cnds.dev/v1alpha1
+      name: sambasites.cnds.dev
+      displayName: SambaSite
+      description: SambaSite is an Active Directory site (and its subnets) of a Managed domain.
+    - kind: SambaTrustedCA
+      version: cnds.dev/v1alpha1
+      name: sambatrustedcas.cnds.dev
+      displayName: SambaTrustedCA
+      description: SambaTrustedCA publishes an external CA into a Managed domain's PKI trust stores.
+    - kind: SambaTrust
+      version: cnds.dev/v1alpha1
+      name: sambatrusts.cnds.dev
+      displayName: SambaTrust
+      description: SambaTrust is an Active Directory trust from a local cnds domain to a foreign domain.
+    - kind: SambaUser
+      version: cnds.dev/v1alpha1
+      name: sambausers.cnds.dev
+      displayName: SambaUser
+      description: SambaUser is a user or service account of a Managed domain.
+    - kind: UpdateApproval
+      version: cnds.dev/v1alpha1
+      name: updateapprovals.cnds.dev
+      displayName: UpdateApproval
+      description: UpdateApproval selects which updates an UpdateServer offers, to which clients.
+    - kind: UpdateMirror
+      version: cnds.dev/v1alpha1
+      name: updatemirrors.cnds.dev
+      displayName: UpdateMirror
+      description: UpdateMirror mirrors a selection of Microsoft updates into an S3 transit bucket (the internet-zone half of
+    - kind: UpdateServer
+      version: cnds.dev/v1alpha1
+      name: updateservers.cnds.dev
+      displayName: UpdateServer
+      description: 'UpdateServer is a CNDS Windows-update server: it serves mirrored Microsoft updates over MS-WUSP to'
+  artifacthub.io/crdsExamples: |
+    - kind: SambaCertEnrollment
+      spec:
+        templates:
+        - name: Logon
+          role: logon
+          scope: logonsid
+    - apiVersion: cnds.dev/v1alpha1
+      kind: SambaCertRevocation
+      metadata:
+        name: revoke-poste-vole
+        namespace: ad
+      spec:
+        enrollmentRef:
+          name: corp-enroll
+        serialNumber: 3f:2a:1c:...
+        reason: poste volé
+    - apiVersion: cnds.dev/v1alpha1
+      kind: SambaComputer
+      metadata:
+        name: poste01
+        namespace: ad
+      spec:
+        domainRef:
+          name: corp
+        name: POSTE01
+        ouRef:
+          name: workstations
+        odjBlobSecretName: poste01-odj
+    - apiVersion: cnds.dev/v1alpha1
+      kind: SambaDNSRecord
+      metadata:
+        name: app
+        namespace: ad
+      spec:
+        domainRef:
+          name: corp
+        name: app
+        type: A
+        data:
+        - 192.0.2.50
+        deletionPolicy: Delete
+    - apiVersion: cnds.dev/v1alpha1
+      kind: SambaDNSZone
+      metadata:
+        name: rev-192-0-2
+        namespace: ad
+      spec:
+        domainRef:
+          name: corp
+        zone: 2.0.192.in-addr.arpa
+        deletionPolicy: Orphan
+    - apiVersion: cnds.dev/v1alpha1
+      kind: SambaDomain
+      metadata:
+        name: corp
+      spec:
+        realm: CORP.EXAMPLE.ORG
+        management: Managed
+        pkinit:
+          enabled: true
+          ekuChecking: scLogin
+          caIssuance:
+            address: http://openbao.openbao.svc.cluster.local:8200
+            mount: pki-samba
+            role: kdc
+            tokenSecretRef:
+              name: pki-sign-kdc
+              key: token
+            crlIssuers:
+            - pki-samba
+    - apiVersion: cnds.dev/v1alpha1
+      kind: SambaDomainBackup
+      metadata:
+        name: corp-2026-11-16
+        namespace: ad
+      spec:
+        domainRef:
+          name: corp
+        storage:
+          storageClassName: fast-block
+          size: 2Gi
+    - apiVersion: cnds.dev/v1alpha1
+      kind: SambaDomainRO
+      metadata:
+        name: edge-lyon
+      spec:
+        source:
+          realm: CORP.EXAMPLE.ORG
+          netbiosName: CORP
+          dcAddresses:
+          - 10.0.0.10
+          joinSecretRef:
+            name: rodc-join
+        functionalLevel: '2016'
+        count: 1
+        image: icr.example/samba-dc:mssntp-rodc
+        tls:
+          issuerRef:
+            name: edge-issuer
+        addressing: LoadBalancer
+    - apiVersion: cnds.dev/v1alpha1
+      kind: SambaDomainRestore
+      metadata:
+        name: dr-corp
+        namespace: ad
+      spec:
+        source:
+          backupRef:
+            name: corp-nightly
+        requestID: 2026-11-22-1
+        restoredDCName: restored
+    - apiVersion: cnds.dev/v1alpha1
+      kind: SambaFederation
+      metadata:
+        name: keycloak
+        namespace: ad
+      spec:
+        serviceAccountRef:
+          name: kc-ldap
+        realm: production
+        kerberos:
+          serverPrincipal: HTTP/sso.corp.example.org
+          dnsTarget: 10.0.0.50
+        target:
+          type: crossplane
+          providerConfigRef: keycloak-corp
+    - apiVersion: cnds.dev/v1alpha1
+      kind: SambaFileServer
+      metadata:
+        name: files
+        namespace: ad
+      spec:
+        domainRef:
+          name: corp
+        shares:
+        - name: projets
+          storage:
+            size: 5Gi
+          readWriteGroups:
+          - name: ingenieurs
+          readOnlyGroups:
+          - name: stagiaires
+    - apiVersion: cnds.dev/v1alpha1
+      kind: SambaGMSA
+      metadata:
+        name: websvc
+        namespace: ad
+      spec:
+        domainRef:
+          name: corp
+        dnsHostName: websvc.corp.example.org
+        allowedViewers:
+        - k8s-linux-nodes
+        - Administrator
+        passwordIntervalDays: 30
+    - apiVersion: cnds.dev/v1alpha1
+      kind: SambaGroup
+      metadata:
+        name: ingenieurs
+        namespace: ad
+      spec:
+        domainRef:
+          name: corp
+        name: ingenieurs
+        scope: Global
+        ouRef:
+          name: services
+        description: Équipe ingénierie
+        members:
+        - kind: SambaUser
+          name: alice
+        - kind: SambaGroup
+          name: stagiaires
+        deletionPolicy: Delete
+    - apiVersion: cnds.dev/v1alpha1
+      kind: SambaOrganizationalUnit
+      metadata:
+        name: services
+        namespace: ad
+      spec:
+        domainRef:
+          name: corp
+        name: services
+        parentRef:
+          name: infra
+        description: Comptes de service
+        deletionPolicy: Delete
+    - apiVersion: cnds.dev/v1alpha1
+      kind: SambaPasswordPolicy
+      metadata:
+        name: admins-stricte
+        namespace: ad
+      spec:
+        domainRef:
+          name: corp
+        precedence: 10
+        policy:
+          minLength: 20
+          complexity: true
+          maxAgeDays: 30
+          lockoutThreshold: 3
+        appliesTo:
+        - kind: SambaGroup
+          name: admins
+        - kind: SambaUser
+          name: alice
+        deletionPolicy: Delete
+    - apiVersion: cnds.dev/v1alpha1
+      kind: SambaRadius
+      metadata:
+        name: radius
+        namespace: ad
+      spec:
+        domainRef:
+          name: corp
+        tls:
+          issuerRef:
+            name: corp-ca
+            kind: Issuer
+        clientCASecretRef:
+          name: client-ca
+        clients:
+        - name: switch-1
+          subnet: 10.0.0.0/24
+          secretRef:
+            name: nas-switch-1
+        serviceType: LoadBalancer
+    - apiVersion: cnds.dev/v1alpha1
+      kind: SambaScheduledBackup
+      metadata:
+        name: corp-nightly
+        namespace: ad
+      spec:
+        schedule: 0 2 * * *
+        domainRef:
+          name: corp
+        retention:
+          maxBackups: 7
+        template:
+          storage:
+            storageClassName: <SC>
+            size: 2Gi
+          storageTarget:
+            bucket: <BUCKET>
+            region: <REGION>
+            credentialsSecretRef:
+              name: s3-creds
+    - apiVersion: cnds.dev/v1alpha1
+      kind: SambaServiceAccount
+      metadata:
+        name: keycloak-ldap
+        namespace: ad
+      spec:
+        domainRef:
+          name: corp
+        sAMAccountName: svc-keycloak
+        secretName: keycloak-ldap-federation
+    - apiVersion: cnds.dev/v1alpha1
+      kind: SambaSite
+      metadata:
+        name: paris
+        namespace: ad
+      spec:
+        domainRef:
+          name: corp
+        name: Paris
+        subnets:
+        - 10.0.1.0/24
+        - 2001:db8:1::/64
+        deletionPolicy: Delete
+    - apiVersion: cnds.dev/v1alpha1
+      kind: SambaTrust
+      metadata:
+        name: corp-to-partners
+        namespace: samba-corp
+      spec:
+        domainRef:
+          name: corp
+        remote:
+          realm: PARTNERS.EXAMPLE.ORG
+          netbiosName: PARTNERS
+          dcAddresses:
+          - 10.1.0.10
+          joinSecretRef:
+            name: partners-trust-admin
+        type: external
+        direction: both
+        deletionPolicy: Delete
+    - apiVersion: cnds.dev/v1alpha1
+      kind: SambaTrustedCA
+      metadata:
+        name: entreprise
+        namespace: ad
+      spec:
+        domainRef:
+          name: corp
+        caSecretRef:
+          name: ca-entreprise
+    - apiVersion: cnds.dev/v1alpha1
+      kind: SambaUser
+      metadata:
+        name: svc-sql
+        namespace: ad
+      spec:
+        domainRef:
+          name: corp
+        sAMAccountName: svc-sql
+        ouRef:
+          name: services
+        passwordSecretRef:
+          name: svc-sql-pw
+          key: password
+        servicePrincipalNames:
+        - MSSQLSvc/sql.corp.example.org:1433
+        displayName: Service SQL
+        description: Compte de service
+        mail: svc-sql@corp.example.org
+        flags:
+          passwordNeverExpires: true
+        keytab:
+          secretName: svc-sql-keytab
+        deletionPolicy: Delete
+    - apiVersion: cnds.dev/v1alpha1
+      kind: UpdateApproval
+      metadata:
+        name: dec-2022-pilote
+        namespace: ad
+      spec:
+        serverRef:
+          name: corp
+        updates:
+        - kb: '5021249'
+        autoApprove:
+          classifications:
+          - Security Updates
+          - Critical Updates
+        targets:
+        - targetGroup: Pilote
+    - apiVersion: cnds.dev/v1alpha1
+      kind: UpdateMirror
+      metadata:
+        name: corp
+        namespace: ad
+      spec:
+        upstream:
+          products:
+          - Microsoft Server operating system-21H2
+          classifications:
+          - Security Updates
+          - Critical Updates
+          sslCertBundleRef:
+            name: ms-root-ca
+          schedule: 17 3 * * *
+        storage:
+          oci:
+            repository: icr.example.com/updates/corp
+            authSecretRef:
+              name: icr-pull
+            plainHTTP: false
+    - apiVersion: cnds.dev/v1alpha1
+      kind: UpdateServer
+      metadata:
+        name: corp
+        namespace: ad
+      spec:
+        storage:
+          oci:
+            repository: icr.example.com/updates/corp
+            authSecretRef:
+              name: icr-pull
+        serve:
+          serviceType: LoadBalancer
+          port: 8530
+          includeSuperseded: false
+      status:
+        phase: Ready
+        endpoint: http://192.168.0.217:8530
+        offeredUpdates: 1
+  artifacthub.io/changes: |
+    - kind: added
+      description: Initial public release of the CNDS operator and CRDs

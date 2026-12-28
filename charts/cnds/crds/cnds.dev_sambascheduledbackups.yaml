@@ -1,0 +1,217 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.22.0
+  name: sambascheduledbackups.cnds.dev
+spec:
+  group: cnds.dev
+  names:
+    kind: SambaScheduledBackup
+    listKind: SambaScheduledBackupList
+    plural: sambascheduledbackups
+    shortNames:
+    - ssb
+    singular: sambascheduledbackup
+  scope: Namespaced
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .spec.domainRef.name
+      name: Domain
+      type: string
+    - jsonPath: .spec.schedule
+      name: Schedule
+      type: string
+    - jsonPath: .spec.suspend
+      name: Suspended
+      type: boolean
+    - jsonPath: .status.lastScheduleTime
+      name: Last Backup
+      type: date
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      type: date
+    name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        description: SambaScheduledBackup creates SambaDomainBackup objects on a cron
+          schedule and prunes old ones.
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: |-
+              SambaScheduledBackupSpec defines a recurring backup of a SambaDomain. It is the CloudNativePG
+              ScheduledBackup pattern: a cron that stamps out SambaDomainBackup objects and (optionally) prunes old
+              ones. Use a plain SambaDomainBackup for a one-shot backup.
+            properties:
+              domainRef:
+                description: DomainRef is the SambaDomain to back up, in the same
+                  namespace.
+                properties:
+                  name:
+                    minLength: 1
+                    type: string
+                required:
+                - name
+                type: object
+              immediate:
+                description: Immediate takes one backup as soon as the schedule is
+                  created, in addition to the cron.
+                type: boolean
+              retention:
+                description: Retention, when set, prunes older owned backups after
+                  each new one.
+                properties:
+                  maxBackups:
+                    description: |-
+                      MaxBackups keeps at most this many most-recent SambaDomainBackup objects owned by this schedule;
+                      older ones are deleted after each new backup (their owned archive PVCs cascade with them).
+                    minimum: 1
+                    type: integer
+                required:
+                - maxBackups
+                type: object
+              schedule:
+                description: |-
+                  Schedule is a standard five-field cron expression (minute hour day-of-month month day-of-week), in the
+                  operator's time zone, e.g. "0 2 * * *" for 02:00 every day.
+                type: string
+              suspend:
+                description: Suspend pauses scheduling when true (a backup already
+                  running is not affected).
+                type: boolean
+              template:
+                description: Template is the SambaDomainBackup spec stamped out on
+                  each tick.
+                properties:
+                  include:
+                    default:
+                    - Data
+                    - Manifests
+                    description: Include selects what each backup captures (see SambaDomainBackup).
+                      Defaults to Data + Manifests.
+                    items:
+                      description: BackupContent is a kind of content a backup captures.
+                      enum:
+                      - Data
+                      - Manifests
+                      type: string
+                    minItems: 1
+                    type: array
+                  storage:
+                    description: Storage of the volume that holds each archive.
+                    properties:
+                      annotations:
+                        additionalProperties:
+                          type: string
+                        description: Annotations added to the PVC, e.g. to select
+                          a storage pool on a provisioner that reads them.
+                        type: object
+                      reclaimPolicy:
+                        default: Retain
+                        description: ReclaimPolicy applied to a DC volume when the
+                          DC or the domain is deleted.
+                        enum:
+                        - Retain
+                        - Delete
+                        type: string
+                      size:
+                        anyOf:
+                        - type: integer
+                        - type: string
+                        default: 2Gi
+                        description: Size of each DC volume.
+                        pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                        x-kubernetes-int-or-string: true
+                      storageClassName:
+                        description: |-
+                          StorageClassName of the DC volumes. Use a ReadWriteOnce block class: Samba databases do not support network filesystems.
+                          Empty means the cluster default class.
+                        type: string
+                    type: object
+                  storageTarget:
+                    description: |-
+                      StorageTarget, when set, uploads each archive to an S3(-compatible) bucket after the backup (see
+                      SambaDomainBackup). The operator only references the credentials Secret, never reads it.
+                    properties:
+                      bucket:
+                        description: Bucket name.
+                        pattern: ^[A-Za-z0-9][A-Za-z0-9.-]{1,61}[A-Za-z0-9]$
+                        type: string
+                      credentialsSecretRef:
+                        description: |-
+                          CredentialsSecretRef is a Secret in the same namespace holding keys AWS_ACCESS_KEY_ID and
+                          AWS_SECRET_ACCESS_KEY. Mounted as env into the upload container; never read by the operator.
+                        properties:
+                          name:
+                            minLength: 1
+                            type: string
+                        required:
+                        - name
+                        type: object
+                      endpoint:
+                        description: Endpoint overrides the S3 endpoint URL for S3-compatible
+                          stores (MinIO, Ceph RGW…). Empty = AWS.
+                        type: string
+                      prefix:
+                        description: Prefix (key prefix) under which the archive is
+                          stored. Optional, no leading slash.
+                        type: string
+                      region:
+                        description: Region of the bucket (e.g. eu-west-1).
+                        pattern: ^[a-z0-9-]{1,30}$
+                        type: string
+                    required:
+                    - bucket
+                    - credentialsSecretRef
+                    - region
+                    type: object
+                type: object
+            required:
+            - domainRef
+            - schedule
+            type: object
+          status:
+            description: SambaScheduledBackupStatus is the observed state.
+            properties:
+              lastBackupName:
+                description: LastBackupName is the name of the most recent SambaDomainBackup
+                  created by this schedule.
+                type: string
+              lastScheduleTime:
+                description: LastScheduleTime is when the most recent backup was created
+                  by this schedule.
+                format: date-time
+                type: string
+              nextScheduleTime:
+                description: NextScheduleTime is when the next backup is due.
+                format: date-time
+                type: string
+              observedGeneration:
+                format: int64
+                type: integer
+            type: object
+        required:
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

@@ -1,0 +1,7 @@
+SchemaMasterRole owner: CN=NTDS Settings,CN=CORP-DC-0,CN=Servers,CN=Default-First-Site-Name,CN=Sites,CN=Configuration,DC=corp,DC=lab,DC=test
+InfrastructureMasterRole owner: CN=NTDS Settings,CN=CORP-DC-0,CN=Servers,CN=Default-First-Site-Name,CN=Sites,CN=Configuration,DC=corp,DC=lab,DC=test
+RidAllocationMasterRole owner: CN=NTDS Settings,CN=CORP-DC-0,CN=Servers,CN=Default-First-Site-Name,CN=Sites,CN=Configuration,DC=corp,DC=lab,DC=test
+PdcEmulationMasterRole owner: CN=NTDS Settings,CN=CORP-DC-0,CN=Servers,CN=Default-First-Site-Name,CN=Sites,CN=Configuration,DC=corp,DC=lab,DC=test
+DomainNamingMasterRole owner: CN=NTDS Settings,CN=CORP-DC-0,CN=Servers,CN=Default-First-Site-Name,CN=Sites,CN=Configuration,DC=corp,DC=lab,DC=test
+DomainDnsZonesMasterRole owner: CN=NTDS Settings,CN=CORP-DC-0,CN=Servers,CN=Default-First-Site-Name,CN=Sites,CN=Configuration,DC=corp,DC=lab,DC=test
+ForestDnsZonesMasterRole owner: CN=NTDS Settings,CN=CORP-DC-0,CN=Servers,CN=Default-First-Site-Name,CN=Sites,CN=Configuration,DC=corp,DC=lab,DC=test

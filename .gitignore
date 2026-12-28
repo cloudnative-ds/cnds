@@ -1,0 +1,28 @@
+# Build output
+/bin/
+/_build/
+/dist/
+cover.out
+*.test
+
+# Local caches / tooling
+/.go/
+.cache/
+
+# Samba DC image source checkouts (cloned at build time — see hack/mssntp-14757/README.md)
+/hack/mssntp-14757/samba-mssntp/
+/hack/mssntp-14757/chrony-mssntp/
+
+# TLA+ tools (download via check.sh — see formal/README.md)
+tla2tools.jar
+
+# Secrets / local env — never commit
+*.kubeconfig
+.kube/
+*-creds
+.vault-token
+.bao-token
+
+# Editor / OS
+.DS_Store
+*.swp

@@ -1,0 +1,179 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.22.0
+  name: sambacertrevocations.cnds.dev
+spec:
+  group: cnds.dev
+  names:
+    kind: SambaCertRevocation
+    listKind: SambaCertRevocationList
+    plural: sambacertrevocations
+    shortNames:
+    - scr
+    singular: sambacertrevocation
+  scope: Namespaced
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .spec.enrollmentRef.name
+      name: Enrollment
+      type: string
+    - jsonPath: .spec.serialNumber
+      name: Serial
+      type: string
+    - jsonPath: .status.conditions[?(@.type=="Ready")].status
+      name: Revoked
+      type: string
+    - jsonPath: .status.revocationTime
+      name: At
+      type: string
+    name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        description: SambaCertRevocation revokes a certificate on the OpenBao PKI
+          of a SambaCertEnrollment.
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: |-
+              SambaCertRevocationSpec requests the revocation of one certificate on the PKI backing a SambaCertEnrollment.
+              Revocation is a terminal, one-shot action: once the certificate is revoked the resource stays Ready and the
+              operator does nothing further. Deleting the resource does NOT un-revoke anything (revocation is permanent on
+              the CA); it only drops the record.
+
+              The operator never talks to OpenBao itself: it runs a short-lived Job (the ces-server
+              image in --revoke mode) with a revoke-scoped token mounted by the kubelet, which calls <mount>/revoke. The
+              mount's auto_rebuild then regenerates the CRL, so the cRLDistributionPoint already embedded in the issued
+              certificate surfaces the revocation to Windows clients with no further step.
+            properties:
+              enrollmentRef:
+                description: |-
+                  EnrollmentRef is the SambaCertEnrollment (same namespace) whose OpenBao PKI issued the certificate. It
+                  supplies the OpenBao address and mount, and — via its openbao.revokeTokenSecretRef — the token the revoke
+                  Job uses. Immutable.
+                properties:
+                  name:
+                    minLength: 1
+                    type: string
+                required:
+                - name
+                type: object
+                x-kubernetes-validations:
+                - message: enrollmentRef is immutable
+                  rule: self == oldSelf
+              reason:
+                description: |-
+                  Reason is a free-text note recorded on the resource for audit (who/why). OpenBao's revoke endpoint does
+                  not take a reason code, so this is informational only.
+                type: string
+              serialNumber:
+                description: |-
+                  SerialNumber is the certificate serial to revoke, in OpenBao's canonical colon-hex form
+                  (e.g. "3f:2a:1c:..."), as shown by the issued certificate or `bao list <mount>/certs`. Immutable.
+                minLength: 1
+                type: string
+                x-kubernetes-validations:
+                - message: serialNumber is immutable
+                  rule: self == oldSelf
+            required:
+            - enrollmentRef
+            - serialNumber
+            type: object
+          status:
+            description: SambaCertRevocationStatus is the observed state.
+            properties:
+              conditions:
+                description: |-
+                  Conditions: "Ready" is True once the certificate is revoked (reason "Revoked"); False with reason
+                  "RevokeFailed" / "EnrollmentNotReady" / "InvalidConfiguration" while it is not.
+                items:
+                  description: Condition contains details for one aspect of the current
+                    state of this API Resource.
+                  properties:
+                    lastTransitionTime:
+                      description: |-
+                        lastTransitionTime is the last time the condition transitioned from one status to another.
+                        This should be when the underlying condition changed.  If that is not known, then using the time when the API field changed is acceptable.
+                      format: date-time
+                      type: string
+                    message:
+                      description: |-
+                        message is a human readable message indicating details about the transition.
+                        This may be an empty string.
+                      maxLength: 32768
+                      type: string
+                    observedGeneration:
+                      description: |-
+                        observedGeneration represents the .metadata.generation that the condition was set based upon.
+                        For instance, if .metadata.generation is currently 12, but the .status.conditions[x].observedGeneration is 9, the condition is out of date
+                        with respect to the current state of the instance.
+                      format: int64
+                      minimum: 0
+                      type: integer
+                    reason:
+                      description: |-
+                        reason contains a programmatic identifier indicating the reason for the condition's last transition.
+                        Producers of specific condition types may define expected values and meanings for this field,
+                        and whether the values are considered a guaranteed API.
+                        The value should be a CamelCase string.
+                        This field may not be empty.
+                      maxLength: 1024
+                      minLength: 1
+                      pattern: ^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$
+                      type: string
+                    status:
+                      description: status of the condition, one of True, False, Unknown.
+                      enum:
+                      - "True"
+                      - "False"
+                      - Unknown
+                      type: string
+                    type:
+                      description: type of condition in CamelCase or in foo.example.com/CamelCase.
+                      maxLength: 316
+                      pattern: ^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$
+                      type: string
+                  required:
+                  - lastTransitionTime
+                  - message
+                  - reason
+                  - status
+                  - type
+                  type: object
+                type: array
+                x-kubernetes-list-map-keys:
+                - type
+                x-kubernetes-list-type: map
+              observedGeneration:
+                format: int64
+                type: integer
+              revocationTime:
+                description: RevocationTime is when the CA recorded the revocation
+                  (RFC3339), as reported by OpenBao.
+                type: string
+            type: object
+        required:
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

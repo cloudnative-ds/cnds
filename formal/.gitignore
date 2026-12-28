@@ -1,0 +1,7 @@
+tla2tools.jar
+*.jar
+states/
+*.old
+.tlacache/
+*.tlaps/
+*_TTrace_*

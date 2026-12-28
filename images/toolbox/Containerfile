@@ -1,0 +1,7 @@
+# Client de test e2e : Kerberos, LDAP, SMB, DNS. Jamais déployé hors tests.
+FROM registry.fedoraproject.org/fedora:44@sha256:f8593ba07b355b0af185181d590bce9b32c4f390bb125a15829059755c8a5052
+RUN dnf -y install --setopt=install_weak_deps=False \
+      krb5-workstation openldap-clients samba-client bind-utils iproute procps-ng \
+      cifs-utils curl jq openssl nmap-ncat cyrus-sasl-gssapi \
+ && dnf clean all
+CMD ["sleep", "infinity"]

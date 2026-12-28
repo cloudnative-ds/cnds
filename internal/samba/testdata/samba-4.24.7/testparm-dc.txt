@@ -1,0 +1,41 @@
+Load smb config files from /etc/samba/smb.conf
+Loaded services file OK.
+Weak crypto is allowed by GnuTLS (e.g. NTLM as a compatibility fallback)
+
+Server role: ROLE_ACTIVE_DIRECTORY_DC
+
+# Global parameters
+[global]
+	dns forwarder = 10.43.0.10
+	dns update command = /usr/sbin/samba_dnsupdate --current-ip=10.43.213.36
+	passdb backend = samba_dsdb
+	realm = CORP.LAB.TEST
+	rpc server dynamic port range = 49153-49167
+	server role = active directory domain controller
+	workgroup = CORP
+	rpc_server:tcpip = no
+	rpc_daemon:spoolssd = embedded
+	rpc_server:spoolss = embedded
+	rpc_server:winreg = embedded
+	rpc_server:ntsvcs = embedded
+	rpc_server:eventlog = embedded
+	rpc_server:srvsvc = embedded
+	rpc_server:svcctl = embedded
+	rpc_server:default = external
+	winbindd:use external pipes = true
+	acl_xattr:security_acl_name = user.NTACL
+	idmap_ldb:use rfc2307 = yes
+	rpc server port:drsuapi = 49152
+	idmap config * : backend = tdb
+	map archive = No
+	vfs objects = dfs_samba4 acl_xattr
+
+
+[sysvol]
+	path = /var/lib/samba/sysvol
+	read only = No
+
+
+[netlogon]
+	path = /var/lib/samba/sysvol/corp.lab.test/scripts
+	read only = No

@@ -1,0 +1,7 @@
+# Artifact Hub repository ownership metadata.
+# After adding this repo on artifacthub.io, paste the repositoryID it assigns here
+# (Control Panel > repository > repositoryID) to claim ownership.
+repositoryID: 18f26146-f0de-487b-8cef-2c5990b3c314
+owners:
+  - name: CNDS
+    email: contact@cnds.dev

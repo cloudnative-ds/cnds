@@ -1,0 +1,60 @@
+# Image DC « standard » : Samba stable auto-compilé avec le KDC Heimdal embarqué (défaut Samba — on ne
+# passe PAS --with-system-mitkrb5). C'est l'image par défaut (Helm image.dc, FL ≤ 2008R2 et tout domaine
+# qui n'a pas besoin du MS-SNTP *Extended*). Pour les clients FL ≥ 2012 (MS-SNTP Extended, #14757), l'admin
+# pose spec.image = image « 2025 » (hack/mssntp-14757) — choix manuel, ADR 0001 ; split TEMPORAIRE jusqu'à ce
+# que #14757 soit mergé upstream (alors une seule image, ce défaut la pointera).
+#
+# Pourquoi self-compilé et PAS le RPM samba-dc de Fedora : le RPM utilise le KDC *MIT*, dont le chemin
+# restore casse (krb5kdc ne réinitialise pas le realm → crash-loop). Le Heimdal embarqué (lit les clés direct
+# dans sam.ldb) fait marcher backup/restore. Self-build = contrôle + rebuild sur CVE Samba sans attendre le
+# RPM. Recette calquée sur hack/mssntp-14757/Containerfile.patched-dc (build 2025 prouvé), source vanilla.
+# L'agent cnds est injecté par un init-container depuis l'image de l'opérateur (décision 0013).
+
+# ---------- builder ----------
+FROM registry.fedoraproject.org/fedora:44 AS builder
+ARG SAMBA_VERSION=4.24.10
+# builddep tire la closure de build COMPLÈTE de samba ; on complète avec des -devel explicites + cargo/rust
+# (Samba récent) + bind-devel (module DLZ BIND9, requis par les trusts : forward DNS conditionnel).
+RUN dnf -y install 'dnf-command(builddep)' gcc git perl python3 python3-devel make \
+      flex bison gawk which findutils curl tar xz >/dev/null \
+ && (dnf -y builddep samba >/dev/null 2>&1 || true) \
+ && dnf -y install gnutls-devel krb5-devel jansson-devel libtasn1-devel gpgme-devel popt-devel \
+      readline-devel zlib-devel libacl-devel libattr-devel perl-ExtUtils-MakeMaker python3-dns \
+      e2fsprogs-devel lmdb-devel nettle-devel libcap-devel pkgconf-pkg-config cargo rust \
+      bind-devel >/dev/null
+WORKDIR /src
+RUN curl -fsSL "https://download.samba.org/pub/samba/stable/samba-${SAMBA_VERSION}.tar.gz" -o /tmp/samba.tar.gz \
+ && tar xf /tmp/samba.tar.gz --strip-components=1 -C /src && rm /tmp/samba.tar.gz
+# Overlay RODC : join filtré en Kerberos (cnds durcit `ntlm auth = disabled`), patché sur la source.
+RUN sed -i \
+      -e 's/from samba.credentials import Credentials, DONT_USE_KERBEROS/from samba.credentials import Credentials, DONT_USE_KERBEROS, MUST_USE_KERBEROS/' \
+      -e 's/repl_creds.set_kerberos_state(DONT_USE_KERBEROS)/repl_creds.set_kerberos_state(MUST_USE_KERBEROS)/' \
+      python/samba/join.py \
+ && grep -q 'set_kerberos_state(MUST_USE_KERBEROS)' python/samba/join.py \
+ && grep -q 'DONT_USE_KERBEROS, MUST_USE_KERBEROS' python/samba/join.py
+# --bundled-libraries=ALL : Samba embarque TOUTES ses libs (talloc/tdb/ldb/tevent + Heimdal) → self-contained.
+RUN ./configure --prefix=/usr --enable-fhs --localstatedir=/var --sysconfdir=/etc --bundled-libraries=ALL \
+ && make -j"$(nproc)" \
+ && make install DESTDIR=/stage
+
+# ---------- runtime ----------
+FROM registry.fedoraproject.org/fedora:44
+# Dépendances EXTERNES de samba-dc uniquement (SANS les paquets samba*, qui entreraient en conflit avec notre
+# build bundled), puis notre build par-dessus. chrony STOCK (MS-SNTP classique) ; le sidecar chrony dédié
+# (CNDS_CHRONY_IMAGE) reste préféré.
+RUN dnf -y install --setopt=install_weak_deps=False \
+      libtalloc libtevent libtdb libldb ngtcp2 ngtcp2-crypto-gnutls \
+      gnutls krb5-libs libtasn1 libcom_err keyutils-libs jansson popt readline lmdb-libs \
+      gpgme libarchive cyrus-sasl-lib libicu zlib libacl libattr libcap nettle dbus-libs \
+      libuuid libunwind avahi-libs cups-libs libnsl2 \
+      python3 python3-dns python3-markdown python3-cryptography python3-gpg python3-setproctitle \
+      krb5-workstation iproute procps-ng findutils \
+      bind-utils bind chrony \
+ && dnf clean all
+COPY --from=builder /stage/ /
+ENV PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+RUN ldconfig \
+ && (ldd /usr/sbin/samba | grep 'not found' && exit 1 || true) \
+ && /usr/sbin/samba --version && /usr/bin/samba-tool --version \
+ && command -v nsupdate && command -v named \
+ && (find /usr -name 'dlz_bind9*.so' 2>/dev/null | head -1)
