@@ -1,0 +1,10 @@
+apiVersion: cnds.dev/v1alpha1
+kind: SambaDomain
+metadata: {name: corp}
+spec:
+  realm: AD.EXAMPLE.ORG
+  netbiosName: CORP
+  network:
+    dcAddressing: ClusterIP      # lab interne au cluster ; LoadBalancer pour des clients externes
+  tls:
+    issuerRef: {name: ad-ca, kind: Issuer}

@@ -1,0 +1,6 @@
+namespace: cnds-system
+namePrefix: cnds-
+resources:
+- ../crd
+- ../rbac
+- ../manager

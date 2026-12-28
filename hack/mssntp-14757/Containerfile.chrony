@@ -1,0 +1,55 @@
+# Image chrony dédiée — sert le NTP signé (MS-SNTP) aux membres du domaine.
+#
+# Pourquoi une image à part et pas un chrony stock : le NTP signé pour clients Windows en
+# DFL ≥ 2012 exige le patch ExtendedAuthenticator (Samba bug #14757, Marcel Ritter,
+# gitlab.com/linuxrrze/chrony@mssntp-ext) — PAS upstream. Un chrony de paquet ne signe que
+# le MS-SNTP classique (FL ≤ 2008 R2) et droppe l'ExtendedAuthenticator. On compile donc le
+# chrony patché vendored (../chrony-mssntp) avec --enable-ntp-signd (opt-in).
+#
+# Base distroless : la signature est déléguée à Samba via ntp_signd, donc chrony n'a besoin
+# d'AUCUN backend crypto ni de libcap → on coupe tout → binaire glibc-only, qui tourne tel
+# quel sur gcr.io/distroless/base-debian12. Builder debian:12 pour matcher sa glibc.
+#
+# Remplace la réutilisation de l'image DC (chronySidecar). Construire avec le contexte
+# hack/mssntp-14757 :  podman build -f Containerfile.chrony -t <ref> .
+
+FROM debian:12-slim AS builder
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends gcc make bison libc6-dev \
+ && rm -rf /var/lib/apt/lists/*
+COPY chrony-mssntp /chrony
+WORKDIR /chrony
+# Signature MS-SNTP = Samba (ntp_signd). Côté chrony : pas de crypto, pas de libcap, pas de
+# privdrop (le conteneur tourne déjà root, caps gérées par le SecurityContext k8s), pas de
+# cmdmon (pas de chronyc dans l'image). --enable-ntp-signd est OPT-IN et bison génère getdate.c.
+RUN ./configure --prefix=/usr --enable-ntp-signd \
+      --disable-nts --disable-sechash \
+      --without-nettle --without-gnutls --without-nss --without-tomcrypt --without-aes-gcm-siv \
+      --without-libcap --disable-linuxcaps --disable-privdrop \
+      --without-seccomp --disable-scfilter \
+      --disable-readline --without-editline \
+      --disable-cmdmon --disable-rtc --disable-refclock --disable-pps --disable-phc \
+ && make -j"$(nproc)" chronyd \
+ && install -D -m0755 chronyd /stage/usr/sbin/chronyd
+
+# Conf statique : le chemin de la socket ntp_signd est la constante opérateur samba.StateDir
+# (/var/lib/samba). pidfile dans /run (créé plus bas). cmdmon désactivé → pas de cmdport.
+RUN install -d /stage/etc /stage/run \
+ && printf '%s\n' \
+      'ntpsigndsocket /var/lib/samba/ntp_signd' \
+      'allow all' \
+      'local stratum 10' \
+      'pidfile /run/chronyd.pid' \
+      > /stage/etc/chrony.conf
+
+# Filet de sécurité : copie toute lib non-glibc dont dépendrait encore chronyd (attendu : rien).
+RUN set -eu; \
+    for lib in $(ldd /stage/usr/sbin/chronyd | awk '/=>/ && $3 ~ /^\// {print $3}'); do \
+      case "$lib" in */libc.so*|*/libm.so*|*/ld-linux*|*/libpthread*|*/librt*|*/libdl*) continue ;; esac; \
+      install -D "$lib" "/stage$lib"; \
+    done
+
+FROM gcr.io/distroless/base-debian12
+COPY --from=builder /stage/ /
+# -x : ne discipline pas l'horloge (sert l'horloge du nœud, pas de CAP_SYS_TIME). -d : foreground.
+ENTRYPOINT ["/usr/sbin/chronyd", "-x", "-d", "-f", "/etc/chrony.conf"]

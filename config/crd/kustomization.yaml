@@ -1,0 +1,12 @@
+resources:
+- bases/cnds.dev_sambadomains.yaml
+- bases/cnds.dev_sambaorganizationalunits.yaml
+- bases/cnds.dev_sambausers.yaml
+- bases/cnds.dev_sambagroups.yaml
+- bases/cnds.dev_sambadnsrecords.yaml
+- bases/cnds.dev_sambafileservers.yaml
+- bases/cnds.dev_sambadomainbackups.yaml
+- bases/cnds.dev_sambagrouppolicies.yaml
+- bases/cnds.dev_sambatrustedcas.yaml
+- bases/cnds.dev_sambaradiuses.yaml
+- bases/cnds.dev_sambagmsas.yaml

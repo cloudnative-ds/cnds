@@ -1,0 +1,131 @@
+{
+  "dsa": {
+    "options": 1,
+    "objectGUID": "2207fd41-e3f6-428a-8fa3-30df05756236",
+    "invocationId": "67a53118-8c1e-454b-83d4-5a6588e18f57"
+  },
+  "repsFrom": [
+    {
+      "NC dn": "DC=ForestDnsZones,DC=corp,DC=lab,DC=test",
+      "DSA objectGUID": "d1aa6129-2955-48e4-928f-aca9f9b6c553",
+      "last attempt time": "Sat Nov 14 23:55:51 2026 UTC",
+      "last attempt message": "was successful",
+      "consecutive failures": 0,
+      "last success": "Sat Nov 14 23:55:51 2026 UTC",
+      "NTDS DN": "CN=NTDS Settings,CN=CORP-DC-1,CN=Servers,CN=Default-First-Site-Name,CN=Sites,CN=Configuration,DC=corp,DC=lab,DC=test",
+      "is deleted": false,
+      "DSA": "Default-First-Site-Name\\CORP-DC-1"
+    },
+    {
+      "NC dn": "CN=Configuration,DC=corp,DC=lab,DC=test",
+      "DSA objectGUID": "d1aa6129-2955-48e4-928f-aca9f9b6c553",
+      "last attempt time": "Sat Nov 14 23:55:51 2026 UTC",
+      "last attempt message": "was successful",
+      "consecutive failures": 0,
+      "last success": "Sat Nov 14 23:55:51 2026 UTC",
+      "NTDS DN": "CN=NTDS Settings,CN=CORP-DC-1,CN=Servers,CN=Default-First-Site-Name,CN=Sites,CN=Configuration,DC=corp,DC=lab,DC=test",
+      "is deleted": false,
+      "DSA": "Default-First-Site-Name\\CORP-DC-1"
+    },
+    {
+      "NC dn": "DC=corp,DC=lab,DC=test",
+      "DSA objectGUID": "d1aa6129-2955-48e4-928f-aca9f9b6c553",
+      "last attempt time": "Sat Nov 14 23:55:51 2026 UTC",
+      "last attempt message": "was successful",
+      "consecutive failures": 0,
+      "last success": "Sat Nov 14 23:55:51 2026 UTC",
+      "NTDS DN": "CN=NTDS Settings,CN=CORP-DC-1,CN=Servers,CN=Default-First-Site-Name,CN=Sites,CN=Configuration,DC=corp,DC=lab,DC=test",
+      "is deleted": false,
+      "DSA": "Default-First-Site-Name\\CORP-DC-1"
+    },
+    {
+      "NC dn": "DC=DomainDnsZones,DC=corp,DC=lab,DC=test",
+      "DSA objectGUID": "d1aa6129-2955-48e4-928f-aca9f9b6c553",
+      "last attempt time": "Sat Nov 14 23:55:51 2026 UTC",
+      "last attempt message": "was successful",
+      "consecutive failures": 0,
+      "last success": "Sat Nov 14 23:55:51 2026 UTC",
+      "NTDS DN": "CN=NTDS Settings,CN=CORP-DC-1,CN=Servers,CN=Default-First-Site-Name,CN=Sites,CN=Configuration,DC=corp,DC=lab,DC=test",
+      "is deleted": false,
+      "DSA": "Default-First-Site-Name\\CORP-DC-1"
+    },
+    {
+      "NC dn": "CN=Schema,CN=Configuration,DC=corp,DC=lab,DC=test",
+      "DSA objectGUID": "d1aa6129-2955-48e4-928f-aca9f9b6c553",
+      "last attempt time": "Sat Nov 14 23:55:52 2026 UTC",
+      "last attempt message": "was successful",
+      "consecutive failures": 0,
+      "last success": "Sat Nov 14 23:55:52 2026 UTC",
+      "NTDS DN": "CN=NTDS Settings,CN=CORP-DC-1,CN=Servers,CN=Default-First-Site-Name,CN=Sites,CN=Configuration,DC=corp,DC=lab,DC=test",
+      "is deleted": false,
+      "DSA": "Default-First-Site-Name\\CORP-DC-1"
+    }
+  ],
+  "repsTo": [
+    {
+      "NC dn": "DC=ForestDnsZones,DC=corp,DC=lab,DC=test",
+      "DSA objectGUID": "d1aa6129-2955-48e4-928f-aca9f9b6c553",
+      "last attempt time": "NTTIME(0)",
+      "last attempt message": "was successful",
+      "consecutive failures": 0,
+      "last success": "NTTIME(0)",
+      "NTDS DN": "CN=NTDS Settings,CN=CORP-DC-1,CN=Servers,CN=Default-First-Site-Name,CN=Sites,CN=Configuration,DC=corp,DC=lab,DC=test",
+      "is deleted": false,
+      "DSA": "Default-First-Site-Name\\CORP-DC-1"
+    },
+    {
+      "NC dn": "CN=Configuration,DC=corp,DC=lab,DC=test",
+      "DSA objectGUID": "d1aa6129-2955-48e4-928f-aca9f9b6c553",
+      "last attempt time": "NTTIME(0)",
+      "last attempt message": "was successful",
+      "consecutive failures": 0,
+      "last success": "NTTIME(0)",
+      "NTDS DN": "CN=NTDS Settings,CN=CORP-DC-1,CN=Servers,CN=Default-First-Site-Name,CN=Sites,CN=Configuration,DC=corp,DC=lab,DC=test",
+      "is deleted": false,
+      "DSA": "Default-First-Site-Name\\CORP-DC-1"
+    },
+    {
+      "NC dn": "DC=corp,DC=lab,DC=test",
+      "DSA objectGUID": "d1aa6129-2955-48e4-928f-aca9f9b6c553",
+      "last attempt time": "NTTIME(0)",
+      "last attempt message": "was successful",
+      "consecutive failures": 0,
+      "last success": "NTTIME(0)",
+      "NTDS DN": "CN=NTDS Settings,CN=CORP-DC-1,CN=Servers,CN=Default-First-Site-Name,CN=Sites,CN=Configuration,DC=corp,DC=lab,DC=test",
+      "is deleted": false,
+      "DSA": "Default-First-Site-Name\\CORP-DC-1"
+    },
+    {
+      "NC dn": "DC=DomainDnsZones,DC=corp,DC=lab,DC=test",
+      "DSA objectGUID": "d1aa6129-2955-48e4-928f-aca9f9b6c553",
+      "last attempt time": "NTTIME(0)",
+      "last attempt message": "was successful",
+      "consecutive failures": 0,
+      "last success": "NTTIME(0)",
+      "NTDS DN": "CN=NTDS Settings,CN=CORP-DC-1,CN=Servers,CN=Default-First-Site-Name,CN=Sites,CN=Configuration,DC=corp,DC=lab,DC=test",
+      "is deleted": false,
+      "DSA": "Default-First-Site-Name\\CORP-DC-1"
+    },
+    {
+      "NC dn": "CN=Schema,CN=Configuration,DC=corp,DC=lab,DC=test",
+      "DSA objectGUID": "d1aa6129-2955-48e4-928f-aca9f9b6c553",
+      "last attempt time": "NTTIME(0)",
+      "last attempt message": "was successful",
+      "consecutive failures": 0,
+      "last success": "NTTIME(0)",
+      "NTDS DN": "CN=NTDS Settings,CN=CORP-DC-1,CN=Servers,CN=Default-First-Site-Name,CN=Sites,CN=Configuration,DC=corp,DC=lab,DC=test",
+      "is deleted": false,
+      "DSA": "Default-First-Site-Name\\CORP-DC-1"
+    }
+  ],
+  "NTDSConnections": [
+    {
+      "name": "c97d72d3-1eb8-4fe1-9f05-9bb5b9a8dbbc",
+      "remote DN": "CN=NTDS Settings,CN=CORP-DC-1,CN=Servers,CN=Default-First-Site-Name,CN=Sites,CN=Configuration,DC=corp,DC=lab,DC=test",
+      "options": 1,
+      "enabled": true,
+      "dns name": "corp-dc-1.corp.lab.test",
+      "replicates NC": []
+    }
+  ]
+}

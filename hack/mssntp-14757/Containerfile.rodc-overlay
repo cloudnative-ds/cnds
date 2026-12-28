@@ -1,0 +1,10 @@
+FROM ghcr.io/cloudnative-ds/cnds/dc-mssntp:v0.0.1
+# Overlay léger : patch RODC join.py (MUST_USE_KERBEROS) sur l'image installée (pas de rebuild source).
+RUN J=/usr/lib/python3.14/site-packages/samba/join.py \
+ && sed -i \
+      -e 's/from samba.credentials import Credentials, DONT_USE_KERBEROS/from samba.credentials import Credentials, DONT_USE_KERBEROS, MUST_USE_KERBEROS/' \
+      -e 's/repl_creds.set_kerberos_state(DONT_USE_KERBEROS)/repl_creds.set_kerberos_state(MUST_USE_KERBEROS)/' \
+      "$J" \
+ && grep -q 'set_kerberos_state(MUST_USE_KERBEROS)' "$J" \
+ && grep -q 'DONT_USE_KERBEROS, MUST_USE_KERBEROS' "$J" \
+ && python3 -c "import ast; ast.parse(open('$J').read())"

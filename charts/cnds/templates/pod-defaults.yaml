@@ -1,0 +1,12 @@
+{{- if .Values.podDefaults }}
+# Per-pod-type scheduling/resources defaults. The operator reads this (mounted into the manager) and applies
+# each type's defaults UNDER a CR's own spec: a SambaDomain/SambaFileServer/... spec always overrides.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "cnds.fullname" . }}-pod-defaults
+  labels: {{- include "cnds.labels" . | nindent 4 }}
+data:
+  defaults.yaml: |
+{{ toYaml .Values.podDefaults | indent 4 }}
+{{- end }}

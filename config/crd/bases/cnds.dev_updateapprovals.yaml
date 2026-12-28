@@ -1,0 +1,200 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.22.0
+  name: updateapprovals.cnds.dev
+spec:
+  group: cnds.dev
+  names:
+    kind: UpdateApproval
+    listKind: UpdateApprovalList
+    plural: updateapprovals
+    shortNames:
+    - updappr
+    singular: updateapproval
+  scope: Namespaced
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .spec.serverRef.name
+      name: Server
+      type: string
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      type: date
+    name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        description: UpdateApproval selects which updates an UpdateServer offers,
+          to which clients.
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: UpdateApprovalSpec selects which updates an UpdateServer
+              offers, to which clients.
+            properties:
+              autoApprove:
+                description: AutoApprove approves updates by rule (classification)
+                  in addition to the explicit Updates list.
+                properties:
+                  classifications:
+                    description: |-
+                      Classifications auto-approves every software update belonging to these Windows update classifications
+                      (e.g. "Critical Updates", "Security Updates"). Case-insensitive; standard classification names.
+                    items:
+                      type: string
+                    type: array
+                type: object
+              serverRef:
+                description: ServerRef names the UpdateServer this approval drives,
+                  in the same namespace.
+                properties:
+                  name:
+                    minLength: 1
+                    type: string
+                required:
+                - name
+                type: object
+              targets:
+                description: Targets selects the clients. Empty means all clients
+                  of the server.
+                items:
+                  description: |-
+                    ApprovalTarget selects which clients an approval applies to. The server offers updates strictly per Windows-update
+                    client-side targeting: a client reports its target group (the GPO-set "TargetGroup" registry value, sent as
+                    <targetGroupName> in SyncUpdates), and is offered only updates approved for that group. Nothing approved for
+                    a group means nothing is offered to it — the faithful Windows-update behavior (machines point at the server but deploy
+                    only approved updates). The operator never pushes the GPO; see the docs for the SambaGroupPolicy recipe.
+                  properties:
+                    allClients:
+                      description: AllClients applies the approval to every target
+                        group (including the default "Unassigned" group).
+                      type: boolean
+                    targetGroup:
+                      description: |-
+                        TargetGroup is the Windows-update client-side-targeting group name this approval applies to (e.g. "Pilote"),
+                        matching the client's GPO TargetGroup. Use successive groups (Test -> Pilote -> Production) for ring
+                        promotion: approve for the next ring when the previous one has validated.
+                      type: string
+                  type: object
+                type: array
+              updates:
+                description: Updates are the explicitly approved updates.
+                items:
+                  description: ApprovedUpdate names one update to offer, by KB article
+                    number or by update GUID. Exactly one is set.
+                  properties:
+                    guid:
+                      description: GUID of the update (the deployable bundle parent
+                        or its payload; the server adds the bundle partner).
+                      type: string
+                    kb:
+                      description: KB article number without the "KB" prefix (e.g.
+                        "5019081").
+                      type: string
+                  type: object
+                type: array
+            required:
+            - serverRef
+            type: object
+          status:
+            description: UpdateApprovalStatus is the observed state of an UpdateApproval.
+            properties:
+              approved:
+                description: Approved lists the updates resolved and handed to the
+                  server (human-readable).
+                items:
+                  type: string
+                type: array
+              conditions:
+                items:
+                  description: Condition contains details for one aspect of the current
+                    state of this API Resource.
+                  properties:
+                    lastTransitionTime:
+                      description: |-
+                        lastTransitionTime is the last time the condition transitioned from one status to another.
+                        This should be when the underlying condition changed.  If that is not known, then using the time when the API field changed is acceptable.
+                      format: date-time
+                      type: string
+                    message:
+                      description: |-
+                        message is a human readable message indicating details about the transition.
+                        This may be an empty string.
+                      maxLength: 32768
+                      type: string
+                    observedGeneration:
+                      description: |-
+                        observedGeneration represents the .metadata.generation that the condition was set based upon.
+                        For instance, if .metadata.generation is currently 12, but the .status.conditions[x].observedGeneration is 9, the condition is out of date
+                        with respect to the current state of the instance.
+                      format: int64
+                      minimum: 0
+                      type: integer
+                    reason:
+                      description: |-
+                        reason contains a programmatic identifier indicating the reason for the condition's last transition.
+                        Producers of specific condition types may define expected values and meanings for this field,
+                        and whether the values are considered a guaranteed API.
+                        The value should be a CamelCase string.
+                        This field may not be empty.
+                      maxLength: 1024
+                      minLength: 1
+                      pattern: ^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$
+                      type: string
+                    status:
+                      description: status of the condition, one of True, False, Unknown.
+                      enum:
+                      - "True"
+                      - "False"
+                      - Unknown
+                      type: string
+                    type:
+                      description: type of condition in CamelCase or in foo.example.com/CamelCase.
+                      maxLength: 316
+                      pattern: ^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$
+                      type: string
+                  required:
+                  - lastTransitionTime
+                  - message
+                  - reason
+                  - status
+                  - type
+                  type: object
+                type: array
+                x-kubernetes-list-map-keys:
+                - type
+                x-kubernetes-list-type: map
+              observedGeneration:
+                format: int64
+                type: integer
+              rejected:
+                description: |-
+                  Rejected lists the approved updates the server could not find in its mirror (e.g. a KB absent from the
+                  store), so the UI can warn. Scraped from the server's /_status unresolved set.
+                items:
+                  type: string
+                type: array
+            type: object
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

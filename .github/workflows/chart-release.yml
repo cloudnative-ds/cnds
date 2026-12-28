@@ -1,0 +1,107 @@
+name: Release Chart
+
+# On a version tag: package the Helm chart, push it to GHCR as an OCI artifact,
+# attach the .tgz to the GitHub Release, and refresh the gh-pages Helm repo index
+# (so `helm repo add cnds https://cloudnative-ds.github.io/cnds` works).
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions: read-all
+
+jobs:
+  release:
+    name: Package & push chart
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: azure/setup-helm@fe7b79cd5ee1e45176fcad797de68ecaf3ca4814 # v4.2.0
+
+      - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+
+      - name: Chart name & version
+        id: chart
+        run: |
+          NAME=$(grep '^name:' charts/cnds/Chart.yaml | awk '{print $2}' | tr -d '"')
+          VERSION=$(grep '^version:' charts/cnds/Chart.yaml | awk '{print $2}' | tr -d '"')
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Package
+        run: helm package charts/cnds
+
+      - name: Push to OCI (GHCR)
+        id: push
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login ghcr.io \
+            --username "${{ github.actor }}" --password-stdin
+          helm push ${{ steps.chart.outputs.name }}-${{ steps.chart.outputs.version }}.tgz \
+            oci://ghcr.io/${{ github.repository }} 2>&1 | tee push.log
+          DIGEST=$(grep -oE 'sha256:[0-9a-f]{64}' push.log | head -1)
+          echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
+
+      - name: Sign chart (keyless cosign)
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          cosign sign --yes \
+            "ghcr.io/${{ github.repository }}/${{ steps.chart.outputs.name }}@${DIGEST}"
+
+      # Push the Artifact Hub ownership metadata to the OCI repo path, so the
+      # listing (repositoryID 18f26146-…) is marked Verified Publisher.
+      - name: Push Artifact Hub metadata
+        run: |
+          curl -sLO https://github.com/oras-project/oras/releases/download/v1.2.2/oras_1.2.2_linux_amd64.tar.gz
+          tar xzf oras_1.2.2_linux_amd64.tar.gz oras
+          echo "${{ secrets.GITHUB_TOKEN }}" | ./oras login ghcr.io \
+            --username "${{ github.actor }}" --password-stdin
+          ./oras push ghcr.io/${{ github.repository }}/${{ steps.chart.outputs.name }}:artifacthub.io \
+            --config /dev/null:application/vnd.cncf.artifacthub.config.v1+yaml \
+            charts/cnds/artifacthub-repo.yml:application/vnd.cncf.artifacthub.repository-metadata.layer.v1.yaml
+
+      - name: Attach chart to the GitHub Release
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        with:
+          files: ${{ steps.chart.outputs.name }}-${{ steps.chart.outputs.version }}.tgz
+
+  update-helm-repo:
+    name: Update Helm repo index (gh-pages)
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: gh-pages
+          fetch-depth: 0
+
+      - uses: azure/setup-helm@fe7b79cd5ee1e45176fcad797de68ecaf3ca4814 # v4.2.0
+
+      - name: Download chart from the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release download "${{ github.ref_name }}" --pattern '*.tgz' --dir .
+
+      - name: Refresh index.yaml
+        run: |
+          helm repo index . \
+            --url https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }} \
+            --merge index.yaml 2>/dev/null || \
+          helm repo index . \
+            --url https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}
+          rm -f *.tgz
+
+      - name: Commit & push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.yaml
+          git diff --staged --quiet || git commit -m "chart: index for ${{ github.ref_name }}"
+          git push

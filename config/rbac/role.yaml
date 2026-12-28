@@ -1,0 +1,259 @@
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: manager-role
+rules:
+- apiGroups:
+  - ""
+  resources:
+  - configmaps
+  - persistentvolumeclaims
+  - pods
+  - serviceaccounts
+  - services
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - ""
+  resources:
+  - pods/log
+  verbs:
+  - get
+- apiGroups:
+  - ""
+  resources:
+  - pods/status
+  verbs:
+  - get
+  - patch
+  - update
+- apiGroups:
+  - ""
+  resources:
+  - secrets
+  verbs:
+  - create
+  - delete
+- apiGroups:
+  - ""
+  - events.k8s.io
+  resources:
+  - events
+  verbs:
+  - create
+  - patch
+- apiGroups:
+  - apps
+  resources:
+  - deployments
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - batch
+  resources:
+  - cronjobs
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - batch
+  resources:
+  - jobs
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - watch
+- apiGroups:
+  - cert-manager.io
+  resources:
+  - certificates
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - cnds.dev
+  resources:
+  - sambacertenrollments
+  - sambacertrevocations
+  - sambadnsrecords
+  - sambadomainbackups
+  - sambadomainrestores
+  - sambadomainros
+  - sambadomains
+  - sambafederations
+  - sambafileservers
+  - sambagrouppolicies
+  - sambaradiuses
+  - sambascheduledbackups
+  - sambaserviceaccounts
+  - sambatrustedcas
+  - sambausers
+  - updateapprovals
+  - updatemirrors
+  - updateservers
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - cnds.dev
+  resources:
+  - sambacertenrollments/status
+  - sambacertrevocations/status
+  - sambacomputers/status
+  - sambadnsrecords/status
+  - sambadnszones/status
+  - sambadomainbackups/status
+  - sambadomainrestores/status
+  - sambadomainros/status
+  - sambadomains/status
+  - sambafederations/status
+  - sambafileservers/status
+  - sambagmsas/status
+  - sambagrouppolicies/status
+  - sambagroups/status
+  - sambaorganizationalunits/status
+  - sambapasswordpolicies/status
+  - sambaradiuses/status
+  - sambascheduledbackups/status
+  - sambaserviceaccounts/status
+  - sambasites/status
+  - sambatrustedcas/status
+  - sambatrusts/status
+  - sambausers/status
+  - updateapprovals/status
+  - updatemirrors/status
+  - updateservers/status
+  verbs:
+  - get
+  - patch
+  - update
+- apiGroups:
+  - cnds.dev
+  resources:
+  - sambacertrevocations/finalizers
+  - sambacomputers/finalizers
+  - sambadnsrecords/finalizers
+  - sambadnszones/finalizers
+  - sambadomainbackups/finalizers
+  - sambadomainrestores/finalizers
+  - sambadomainros/finalizers
+  - sambadomains/finalizers
+  - sambafederations/finalizers
+  - sambafileservers/finalizers
+  - sambagmsas/finalizers
+  - sambagrouppolicies/finalizers
+  - sambagroups/finalizers
+  - sambaorganizationalunits/finalizers
+  - sambapasswordpolicies/finalizers
+  - sambascheduledbackups/finalizers
+  - sambaserviceaccounts/finalizers
+  - sambasites/finalizers
+  - sambatrustedcas/finalizers
+  - sambatrusts/finalizers
+  - sambausers/finalizers
+  - updatemirrors/finalizers
+  - updateservers/finalizers
+  verbs:
+  - update
+- apiGroups:
+  - cnds.dev
+  resources:
+  - sambacomputers
+  - sambadnszones
+  - sambapasswordpolicies
+  - sambasites
+  - sambatrusts
+  verbs:
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - cnds.dev
+  resources:
+  - sambagmsas
+  - sambagroups
+  - sambaorganizationalunits
+  verbs:
+  - create
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - objectbucket.io
+  resources:
+  - objectbucketclaims
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - policy
+  resources:
+  - poddisruptionbudgets
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - rbac.authorization.k8s.io
+  resourceNames:
+  - cnds-dc-directory-role
+  resources:
+  - clusterroles
+  verbs:
+  - bind
+- apiGroups:
+  - rbac.authorization.k8s.io
+  resources:
+  - rolebindings
+  - roles
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch

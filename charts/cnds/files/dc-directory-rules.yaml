@@ -1,0 +1,47 @@
+rules:
+- apiGroups: [cnds.dev]
+  # patch: a surviving DC's agent stamps the "evicted" annotation after removing a dead DC's metadata, so
+  # the operator does the Kubernetes cleanup (eviction handshake). The agent code only ever
+  # patches that annotation.
+  resources: [sambadomains]
+  verbs: [get, list, watch, patch]
+- apiGroups: [cnds.dev]
+  # read-only: the cert-publishing controller watches enrollments (spec.publishUserCertificate + PKI mount)
+  # to publish issued S/MIME certs into each enrollee's userCertificate. It never writes the CR.
+  resources: [sambacertenrollments]
+  verbs: [get, list, watch]
+- apiGroups: [cnds.dev]
+  resources: [sambaorganizationalunits, sambagroups, sambausers, sambacomputers, sambadnsrecords, sambadnszones, sambagrouppolicies, sambatrustedcas, sambagmsas, sambapasswordpolicies, sambatrusts, sambasites]
+  verbs: [get, list, watch, update, patch]
+- apiGroups: [cnds.dev]
+  # The PDC holder's agent watches file servers to neutralize their machine account after the join (re-own
+  # away from the join account + strip its ACEs — S-08 phase 2b). It also carries the FSMachineFinalizer so
+  # deleting a file server removes its joined machine account instead of orphaning it. The only
+  # CR writes it makes are adding/removing that finalizer; it never touches spec or status.
+  resources: [sambafileservers]
+  verbs: [get, list, watch, update, patch]
+- apiGroups: [cnds.dev]
+  resources: [sambafileservers/finalizers]
+  verbs: [update]
+- apiGroups: [cnds.dev]
+  resources: [sambaorganizationalunits/status, sambagroups/status, sambausers/status, sambacomputers/status, sambadnsrecords/status, sambadnszones/status, sambagrouppolicies/status, sambatrustedcas/status, sambagmsas/status, sambapasswordpolicies/status, sambatrusts/status, sambasites/status]
+  verbs: [get, update, patch]
+- apiGroups: [cnds.dev]
+  resources: [sambaorganizationalunits/finalizers, sambagroups/finalizers, sambausers/finalizers, sambacomputers/finalizers, sambadnsrecords/finalizers, sambadnszones/finalizers, sambagrouppolicies/finalizers, sambatrustedcas/finalizers, sambagmsas/finalizers, sambapasswordpolicies/finalizers, sambatrusts/finalizers, sambasites/finalizers]
+  verbs: [update]
+# Mots de passe déclarés : lecture par nom (jamais list/watch). Keytabs de service : écriture par
+# delete+create uniquement (jamais patch/update, dont la réponse exposerait le contenu).
+- apiGroups: [""]
+  resources: [secrets]
+  verbs: [get, create, delete]
+# Contenu des GPO (registry policy) depuis un ConfigMap.
+- apiGroups: [""]
+  resources: [configmaps]
+  verbs: [get, list, watch]
+# Résolution des noms de service in-cluster (ex. OpenBao) en ClusterIP depuis le pod DC (cert-publishing).
+- apiGroups: [""]
+  resources: [services]
+  verbs: [get]
+- apiGroups: ["", events.k8s.io]
+  resources: [events]
+  verbs: [create, patch]

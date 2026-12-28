@@ -1,0 +1,83 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "cnds.fullname" . }}-controller-manager
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "cnds.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "cnds.name" . }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      control-plane: controller-manager
+  template:
+    metadata:
+      labels:
+        {{- include "cnds.labels" . | nindent 8 }}
+        control-plane: controller-manager
+    spec:
+      serviceAccountName: {{ include "cnds.serviceAccountName" . }}
+      securityContext: {runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
+      {{- with .Values.affinity }}
+      affinity: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+      - name: manager
+        image: {{ .Values.image.operator | quote }}
+        imagePullPolicy: {{ .Values.image.pullPolicy }}
+        args:
+        - --health-probe-bind-address=:8081
+        {{- if .Values.leaderElection }}
+        - --leader-elect
+        {{- end }}
+        {{- if .Values.metrics.enabled }}
+        - --metrics-bind-address=:{{ .Values.metrics.port }}
+        - --metrics-secure=false
+        {{- end }}
+        {{- if .Values.metrics.enabled }}
+        ports:
+        - {name: metrics, containerPort: {{ .Values.metrics.port }}, protocol: TCP}
+        {{- end }}
+        env:
+        - {name: WATCH_NAMESPACES, value: {{ include "cnds.watchNamespaces" . | quote }}}
+        - {name: CNDS_DC_IMAGE, value: {{ .Values.image.dc | quote }}}
+        - {name: CNDS_AGENT_IMAGE, value: {{ .Values.image.agent | default .Values.image.operator | quote }}}
+        - {name: CNDS_FILESERVER_IMAGE, value: {{ .Values.image.fileServer | quote }}}
+        - {name: CNDS_RADIUS_IMAGE, value: {{ .Values.image.radius | quote }}}
+        - {name: CNDS_LDAP_PROXY_IMAGE, value: {{ .Values.image.ldapProxy | quote }}}
+        - {name: CNDS_S3_UPLOADER_IMAGE, value: {{ .Values.image.s3Uploader | quote }}}
+        - {name: CNDS_UPDATE_SERVER_IMAGE, value: {{ .Values.image.updateServer | quote }}}
+        - {name: CNDS_UPDATE_MIRROR_IMAGE, value: {{ .Values.image.updateMirror | quote }}}
+        - {name: CNDS_CHRONY_IMAGE, value: {{ .Values.image.chrony | quote }}}
+        - {name: CNDS_DIRECTORY_RESYNC, value: {{ .Values.directoryResync | quote }}}
+        {{- if .Values.clusterDNS }}
+        - {name: CNDS_CLUSTER_DNS, value: {{ .Values.clusterDNS | quote }}}
+        {{- end }}
+        {{- if .Values.podDefaults }}
+        - {name: CNDS_POD_DEFAULTS_FILE, value: /etc/cnds/pod-defaults/defaults.yaml}
+        {{- end }}
+        securityContext:
+          readOnlyRootFilesystem: true
+          allowPrivilegeEscalation: false
+          capabilities: {drop: ["ALL"]}
+        livenessProbe: {httpGet: {path: /healthz, port: 8081}, initialDelaySeconds: 15, periodSeconds: 20}
+        readinessProbe: {httpGet: {path: /readyz, port: 8081}, initialDelaySeconds: 5, periodSeconds: 10}
+        resources: {{- toYaml .Values.resources | nindent 10 }}
+        {{- if .Values.podDefaults }}
+        volumeMounts:
+        - {name: pod-defaults, mountPath: /etc/cnds/pod-defaults, readOnly: true}
+        {{- end }}
+      {{- if .Values.podDefaults }}
+      volumes:
+      - name: pod-defaults
+        configMap:
+          name: {{ include "cnds.fullname" . }}-pod-defaults
+      {{- end }}
+      terminationGracePeriodSeconds: 10

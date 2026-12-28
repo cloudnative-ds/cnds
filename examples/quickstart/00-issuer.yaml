@@ -1,0 +1,20 @@
+# Une CA interne pour LDAPS (remplacez par votre Issuer/ClusterIssuer cert-manager).
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata: {name: ad-ca-selfsigned}
+spec: {selfSigned: {}}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata: {name: ad-ca}
+spec:
+  isCA: true
+  commonName: AD CA
+  secretName: ad-ca
+  privateKey: {algorithm: ECDSA, size: 256}
+  issuerRef: {name: ad-ca-selfsigned, kind: Issuer}
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata: {name: ad-ca}
+spec: {ca: {secretName: ad-ca}}

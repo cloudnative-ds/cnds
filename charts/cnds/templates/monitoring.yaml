@@ -1,0 +1,129 @@
+{{- if .Values.metrics.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "cnds.fullname" . }}-metrics
+  namespace: {{ .Release.Namespace }}
+  labels: {{- include "cnds.labels" . | nindent 4 }}
+spec:
+  selector:
+    app.kubernetes.io/name: {{ include "cnds.name" . }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    control-plane: controller-manager
+  ports:
+  - {name: metrics, port: {{ .Values.metrics.port }}, targetPort: metrics, protocol: TCP}
+{{- if .Values.metrics.serviceMonitor.enabled }}
+---
+# Requires the Prometheus Operator CRDs (monitoring.coreos.com/v1).
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ include "cnds.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "cnds.labels" . | nindent 4 }}
+    {{- with .Values.metrics.serviceMonitor.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "cnds.name" . }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  endpoints:
+  - port: metrics
+    interval: {{ .Values.metrics.serviceMonitor.interval }}
+    # The cnds_* metrics carry the DOMAIN's namespace as their own `namespace` label; without honorLabels
+    # Prometheus would rename it to exported_namespace and set namespace to the operator pod's namespace, so a
+    # natural `{namespace="<domain-ns>"}` query would miss them.
+    honorLabels: true
+{{- end }}
+{{- if .Values.metrics.prometheusRule.enabled }}
+---
+# Requires the Prometheus Operator CRDs (monitoring.coreos.com/v1).
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ include "cnds.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "cnds.labels" . | nindent 4 }}
+    {{- with .Values.metrics.prometheusRule.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  groups:
+  - name: cnds
+    rules:
+    - alert: SambaDomainNotReady
+      expr: cnds_domain_ready == 0
+      for: 15m
+      labels: {severity: warning}
+      annotations:
+        summary: "SambaDomain {{`{{ $labels.namespace }}/{{ $labels.domain }}`}} is not Ready"
+    - alert: SambaDomainCritical
+      expr: cnds_domain_health_code >= 2
+      for: 5m
+      labels: {severity: critical}
+      annotations:
+        summary: "SambaDomain {{`{{ $labels.namespace }}/{{ $labels.domain }}`}} health is Critical"
+    - alert: SambaDomainControllerDown
+      expr: cnds_domain_dc_ready < cnds_domain_dc_total
+      for: 15m
+      labels: {severity: warning}
+      annotations:
+        summary: "A domain controller of {{`{{ $labels.namespace }}/{{ $labels.domain }}`}} is down"
+    - alert: SambaBackupTooOld
+      expr: time() - cnds_backup_last_success_timestamp_seconds > 36 * 3600
+      for: 1h
+      labels: {severity: warning}
+      annotations:
+        summary: "No successful backup of {{`{{ $labels.namespace }}/{{ $labels.domain }}`}} in 36h"
+    - alert: SambaSecurityWeakened
+      expr: cnds_domain_security_weakened == 1
+      for: 1h
+      labels: {severity: warning}
+      annotations:
+        summary: "SambaDomain {{`{{ $labels.namespace }}/{{ $labels.domain }}`}} Hardened profile is weakened by overrides"
+    - alert: SambaCertExpiringSoon
+      expr: (cnds_dc_cert_expiry_timestamp_seconds or cnds_ces_cert_expiry_timestamp_seconds) - time() < 14 * 86400
+      for: 1h
+      labels: {severity: warning}
+      annotations:
+        summary: "Certificate {{`{{ $labels.cert }}`}} on {{`{{ $labels.pod }}`}} expires in less than 14 days"
+{{- end }}
+{{- if .Values.metrics.agentPodMonitor.enabled }}
+---
+# Per-pod metrics: scrape every cnds pod exposing a metrics port. DC and FileServer serve the in-pod agent
+# on the `agent` port (cnds_dc_* / cnds_fileserver_*); the ces-server serves cnds_ces_* on its plain
+# `ces-metrics` port. Each endpoint only scrapes pods that actually have that port, so one PodMonitor covers all
+# of them. Complements the operator's aggregate metrics. Requires the Prometheus Operator CRDs, and that your
+# Prometheus selects PodMonitors in these namespaces.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: {{ include "cnds.fullname" . }}-agent
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "cnds.labels" . | nindent 4 }}
+    {{- with .Values.metrics.agentPodMonitor.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  namespaceSelector:
+    matchNames: {{- toYaml .Values.watchNamespaces | nindent 6 }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/managed-by: cnds
+  podMetricsEndpoints:
+  - port: agent
+    path: {{ .Values.metrics.agentPodMonitor.path | default "/metrics" }}
+    interval: {{ .Values.metrics.agentPodMonitor.interval }}
+  - port: ces-metrics
+    path: /metrics
+    interval: {{ .Values.metrics.agentPodMonitor.interval }}
+  - port: update-metrics
+    path: /metrics
+    interval: {{ .Values.metrics.agentPodMonitor.interval }}
+{{- end }}
+{{- end }}

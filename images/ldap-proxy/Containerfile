@@ -1,0 +1,31 @@
+# Federation gateway image (roadmap V13): slapd (search, SASL/GSSAPI on plain 389) + a thin Go front
+# (gateway/) that answers the IdP, relays search to the local slapd and validates user-password binds by
+# Kerberos AS-REQ. The split is necessary against a Hardened DC: a pure-Go client can carry neither a
+# GSSAPI security layer on 389 nor an LDAP channel-binding token on LDAPS (tested: LDAPS bind -> data 35b),
+# whereas Cyrus SASL in slapd negotiates the security layer on 389, and the AS-REQ bypasses LDAP entirely.
+FROM docker.io/library/golang:1.27-bookworm@sha256:ce59b41415e2524ae99926fe1f37ce48ba8c194dcbd2a56a65436cdcefa2bd34 AS build
+WORKDIR /src
+COPY gateway/go.mod gateway/go.sum ./
+RUN go mod download
+COPY gateway/ ./
+RUN CGO_ENABLED=0 go build -o /ldapgw-front ./...
+
+FROM debian:12-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      slapd ldap-utils libsasl2-modules-gssapi-mit krb5-user ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
+# SASL must not canonicalise the upstream host to its IP, or the service-ticket SPN is built as
+# ldap/<ip> (which the KDC rejects) instead of ldap/<fqdn>. Both ldapsearch and slapd back-ldap read this.
+RUN printf 'SASL_NOCANON on\n' >> /etc/ldap/ldap.conf
+
+COPY --from=build /ldapgw-front /usr/local/bin/ldapgw-front
+COPY entrypoint.sh /usr/local/bin/entrypoint.sh
+RUN chmod 0755 /usr/local/bin/entrypoint.sh /usr/local/bin/ldapgw-front \
+ && mkdir -p /run/slapd /etc/ldap/slapd.d \
+ && chown -R openldap:openldap /run/slapd /etc/ldap/slapd.d
+
+USER openldap
+EXPOSE 3389
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]

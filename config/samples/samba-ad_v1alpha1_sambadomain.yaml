@@ -1,0 +1,9 @@
+apiVersion: cnds.dev/v1alpha1
+kind: SambaDomain
+metadata:
+  labels:
+    app.kubernetes.io/name: cnds
+    app.kubernetes.io/managed-by: kustomize
+  name: sambadomain-sample
+spec:
+  # TODO(user): Add fields here

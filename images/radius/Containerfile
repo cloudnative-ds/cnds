@@ -1,0 +1,12 @@
+# Image RADIUS : FreeRADIUS pour l'authentification réseau (EAP-TLS par défaut, PEAP-MSCHAPv2 en option).
+# EAP-TLS ne requiert ni jointure de domaine ni winbind : la confiance vient du cert serveur + de la CA
+# cliente (publiée par SambaTrustedCA). La config est rendue par l'opérateur et montée (décision 0021).
+FROM registry.fedoraproject.org/fedora:44@sha256:f8593ba07b355b0af185181d590bce9b32c4f390bb125a15829059755c8a5052
+RUN dnf -y install --setopt=install_weak_deps=False \
+      freeradius freeradius-utils freeradius-krb5 wpa_supplicant openssl krb5-workstation samba-common-tools samba-client samba-winbind \
+ && dnf clean all \
+ && openssl dhparam -out /etc/raddb/certs/dh-op 2048 2>/dev/null \
+ && chmod 644 /etc/raddb/certs/dh-op
+COPY entrypoint.sh /usr/local/bin/radius-entrypoint.sh
+RUN chmod 755 /usr/local/bin/radius-entrypoint.sh
+ENTRYPOINT ["/usr/local/bin/radius-entrypoint.sh"]

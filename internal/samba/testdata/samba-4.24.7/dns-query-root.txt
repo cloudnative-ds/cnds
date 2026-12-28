@@ -1,0 +1,16 @@
+  Name=, Records=5, Children=0
+    SOA: serial=41, refresh=900, retry=600, expire=86400, minttl=3600, ns=corp-dc-0.corp.lab.test., email=hostmaster.corp.lab.test. (flags=600000f0, serial=110, ttl=3600)
+    NS: corp-dc-0.corp.lab.test. (flags=600000f0, serial=110, ttl=900)
+    NS: corp-dc-1.corp.lab.test. (flags=600000f0, serial=110, ttl=900)
+    A: 10.43.213.36 (flags=600000f0, serial=110, ttl=900)
+    A: 10.43.120.177 (flags=600000f0, serial=110, ttl=900)
+  Name=_msdcs, Records=0, Children=0
+  Name=_sites, Records=0, Children=1
+  Name=_tcp, Records=0, Children=4
+  Name=_udp, Records=0, Children=2
+  Name=corp-dc-0, Records=1, Children=0
+    A: 10.43.213.36 (flags=f0, serial=1, ttl=900)
+  Name=CORP-DC-1, Records=1, Children=0
+    A: 10.43.120.177 (flags=f0, serial=41, ttl=900)
+  Name=DomainDnsZones, Records=0, Children=2
+  Name=ForestDnsZones, Records=0, Children=2

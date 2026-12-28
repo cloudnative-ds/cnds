@@ -1,0 +1,11 @@
+# Aucun ClusterRoleBinding : le ClusterRole manager-role n'est lié que par des RoleBindings dans les
+# namespaces surveillés (hack/deploy.sh, WATCH_NAMESPACES).
+resources:
+- service_account.yaml
+- role.yaml
+- dc_directory_role.yaml
+- leader_election_role.yaml
+- leader_election_role_binding.yaml
+- sambadomain_admin_role.yaml
+- sambadomain_editor_role.yaml
+- sambadomain_viewer_role.yaml

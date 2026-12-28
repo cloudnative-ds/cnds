@@ -1,0 +1,51 @@
+# Image DC prod : samba patché mssntp-ext (Marcel Ritter, bug #14757) + bind9/DLZ, SANS chrony.
+# chrony est désormais un sidecar distroless dédié (Containerfile.chrony) — plus aucune raison de
+# l'embarquer ici. Identique à Containerfile.patched-dc moins l'étage chrony.
+# Build :  podman build -f Containerfile.dc -t ghcr.io/cloudnative-ds/cnds/dc:mssntp-bind .  (contexte hack/mssntp-14757)
+FROM registry.fedoraproject.org/fedora:44 AS builder
+RUN dnf -y install 'dnf-command(builddep)' gcc git perl python3 python3-devel make \
+      flex bison gawk which findutils >/dev/null \
+ && (dnf -y builddep samba >/dev/null 2>&1 || true) \
+ && dnf -y install gnutls-devel krb5-devel jansson-devel libtasn1-devel gpgme-devel popt-devel \
+      readline-devel zlib-devel libacl-devel libattr-devel perl-ExtUtils-MakeMaker python3-dns \
+      e2fsprogs-devel lmdb-devel nettle-devel libcap-devel pkgconf-pkg-config cargo rust \
+      bind-devel >/dev/null
+# bind-devel : à configure, Samba détecte bind9 et compile le module DLZ `dlz_bind9_18.so` (backend
+# BIND9_DLZ), lié aux mêmes libs bundled que ce build — pas de mélange avec les RPM samba de Fedora.
+# Cross-forest trust exige un forward DNS conditionnel, que seul BIND9 (pas le DNS interne Samba) fournit.
+COPY samba-mssntp /src
+WORKDIR /src
+# RODC join SANS NTLM (cnds durcit `ntlm auth = disabled`). En amont, la réplication filtrée du
+# join RODC est codée NTLM en dur (join.py) → bind DRS LOGON_FAILURE quand NTLM est off. On la passe
+# en Kerberos : le compte machine RODC fraîchement créé obtient un TGT. Un join DC normal n'est pas touché.
+RUN sed -i \
+      -e 's/from samba.credentials import Credentials, DONT_USE_KERBEROS/from samba.credentials import Credentials, DONT_USE_KERBEROS, MUST_USE_KERBEROS/' \
+      -e 's/repl_creds.set_kerberos_state(DONT_USE_KERBEROS)/repl_creds.set_kerberos_state(MUST_USE_KERBEROS)/' \
+      python/samba/join.py \
+ && grep -q 'set_kerberos_state(MUST_USE_KERBEROS)' python/samba/join.py \
+ && grep -q 'DONT_USE_KERBEROS, MUST_USE_KERBEROS' python/samba/join.py
+RUN ./configure --prefix=/usr --enable-fhs --localstatedir=/var --sysconfdir=/etc --bundled-libraries=ALL
+RUN make -j"$(nproc)" && make install DESTDIR=/stage
+
+FROM registry.fedoraproject.org/fedora:44
+# Notre build est 4.26.0pre1 (base de la branche de Marcel) : surtout PAS le RPM samba (conflit de libs
+# privées versionnées par hash git). On installe uniquement les DÉPENDANCES externes, puis notre build seul.
+RUN dnf -y install --setopt=install_weak_deps=False \
+      libtalloc libtevent libtdb libldb ngtcp2 ngtcp2-crypto-gnutls \
+      gnutls krb5-libs libtasn1 libcom_err keyutils-libs jansson popt readline lmdb-libs \
+      gpgme libarchive cyrus-sasl-lib libicu zlib libacl libattr libcap nettle dbus-libs \
+      libuuid libunwind avahi-libs cups-libs libnsl2 \
+      python3 python3-dns python3-markdown python3-cryptography python3-gpg python3-setproctitle \
+      krb5-workstation iproute procps-ng findutils \
+      bind-utils bind \
+ && dnf clean all
+COPY --from=builder /stage/ /
+ENV PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+RUN ldconfig \
+ && echo "=== ldd not-found samba ===" && (ldd /usr/sbin/samba | grep 'not found' || echo OK) \
+ && /usr/sbin/samba --version && /usr/bin/samba-tool --version \
+ && echo "=== nsupdate (requis par samba_dnsupdate GSS-TSIG) ===" && command -v nsupdate \
+ && echo "=== named + module DLZ (backend BIND9_DLZ) ===" && command -v named && named -v \
+ && (find /usr -name 'dlz_bind9*.so' 2>/dev/null | head || true) \
+ && echo "=== pas de chrony dans l'image DC (sidecar dedie) ===" \
+ && (command -v chronyd && echo "ERREUR: chronyd present" && exit 1 || echo "OK: pas de chronyd")

@@ -1,0 +1,4 @@
+## Append samples of your project ##
+resources:
+- samba-ad_v1alpha1_sambadomain.yaml
+# +kubebuilder:scaffold:manifestskustomizesamples

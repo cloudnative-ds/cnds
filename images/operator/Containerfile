@@ -1,0 +1,8 @@
+# Opérateur et agent DC : binaires compilés dans la distrobox (make build), base statique épinglée.
+# L'agent est copié dans chaque pod DC par un conteneur d'init (décision 0013).
+FROM gcr.io/distroless/static:nonroot@sha256:816dc4d589459a7fe33b8a2e69edb70da56ffad7161f4b415937fa2bfe7e92e8
+COPY bin/manager /manager
+COPY bin/agent /agent
+COPY bin/ces-server /ces-server
+USER 65532:65532
+ENTRYPOINT ["/manager"]

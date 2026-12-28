@@ -1,0 +1,13 @@
+# update-server — the CNDS update server (MS-WUSP), a single static Go binary, its own image, FROM scratch.
+# It is deliberately NOT bundled with the operator/agent/ces-server: each component ships its own binary in
+# its own minimal image (no shared image, no supervisord). update-server serves plain HTTP to clients and reads its
+# store from mounted volumes, an S3 bucket (in-cluster HTTP), or an OCI registry (public TLS → the standard CA
+# bundle copied below). Runs as a non-root numeric UID.
+FROM alpine:3 AS certs
+RUN apk add --no-cache ca-certificates
+
+FROM scratch
+COPY --from=certs /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY bin/update-server /update-server
+USER 65532:65532
+ENTRYPOINT ["/update-server"]

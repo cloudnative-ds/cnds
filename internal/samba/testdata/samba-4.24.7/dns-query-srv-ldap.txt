@@ -1,0 +1,3 @@
+  Name=, Records=2, Children=0
+    SRV: corp-dc-0.corp.lab.test. (389, 0, 100) (flags=f0, serial=110, ttl=900)
+    SRV: corp-dc-1.corp.lab.test. (389, 0, 100) (flags=f0, serial=110, ttl=900)
