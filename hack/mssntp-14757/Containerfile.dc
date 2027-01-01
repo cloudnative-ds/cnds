@@ -13,7 +13,12 @@ RUN dnf -y install 'dnf-command(builddep)' gcc git perl python3 python3-devel ma
 # bind-devel : à configure, Samba détecte bind9 et compile le module DLZ `dlz_bind9_18.so` (backend
 # BIND9_DLZ), lié aux mêmes libs bundled que ce build — pas de mélange avec les RPM samba de Fedora.
 # Cross-forest trust exige un forward DNS conditionnel, que seul BIND9 (pas le DNS interne Samba) fournit.
-COPY samba-mssntp /src
+# Source = fork mssntp-ext de Marcel Ritter (base Samba 4.26.0pre1, bug #14757), commit ÉPINGLÉ — cloné
+# en CI (partial clone : historique de la branche sans les blobs, puis checkout du SHA qui récupère son
+# arbre). Reproductible ; le grep échoue le build si le SHA ne correspond pas. Voir README.md.
+RUN git clone --filter=blob:none --branch mssntp-ext https://gitlab.com/linuxrrze/samba.git /src \
+ && git -C /src checkout 4e1fdf7 \
+ && git -C /src rev-parse HEAD | grep -q '^4e1fdf7'
 WORKDIR /src
 # RODC join SANS NTLM (cnds durcit `ntlm auth = disabled`). En amont, la réplication filtrée du
 # join RODC est codée NTLM en dur (join.py) → bind DRS LOGON_FAILURE quand NTLM est off. On la passe
@@ -26,6 +31,22 @@ RUN sed -i \
  && grep -q 'DONT_USE_KERBEROS, MUST_USE_KERBEROS' python/samba/join.py
 RUN ./configure --prefix=/usr --enable-fhs --localstatedir=/var --sysconfdir=/etc --bundled-libraries=ALL
 RUN make -j"$(nproc)" && make install DESTDIR=/stage
+
+# Fedora 44 a « usrmergé » plusieurs répertoires en symlinks (/usr/sbin -> bin, /var/run -> ../run,
+# /var/lock -> ../run/lock, ...). buildkit (docker/build-push-action du CI) refuse de copier un VRAI répertoire
+# de /stage par-dessus ces symlinks (« cannot copy to non-directory ») là où podman suivait le lien. On résout
+# génériquement : tout répertoire de /stage dont le chemin est un symlink dans la base est fusionné dans sa
+# cible réelle puis retiré — binaires et états restent atteignables via les symlinks du runtime.
+RUN cd /stage \
+ && find . -depth -type d | while read -r d; do \
+      p="/${d#./}"; \
+      if [ -L "$p" ]; then \
+        tgt="$(readlink -f "$p")"; \
+        mkdir -p "/stage${tgt}"; \
+        cp -a "/stage/${d#./}/." "/stage${tgt}/" 2>/dev/null || true; \
+        rm -rf "/stage/${d#./}"; \
+      fi; \
+    done
 
 FROM registry.fedoraproject.org/fedora:44
 # Notre build est 4.26.0pre1 (base de la branche de Marcel) : surtout PAS le RPM samba (conflit de libs

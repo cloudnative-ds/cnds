@@ -41,6 +41,11 @@ jobs:
           - { image: fileserver,    context: images/fileserver, file: images/fileserver/Containerfile }
           - { image: radius,        context: images/radius,     file: images/radius/Containerfile }
           - { image: ldap-proxy,    context: images/ldap-proxy, file: images/ldap-proxy/Containerfile }
+          # mssntp-ext (FL >= 2012, ADR 0001) : DC Samba 4.26pre1 patché #14757 + sidecar chrony signé. Les
+          # Containerfiles clonent les forks GitLab épinglés (gitlab.com/linuxrrze, commits figés) — pas de
+          # source vendoré. Build lourd (compile Samba) mais reproductible.
+          - { image: dc-mssntp,     context: hack/mssntp-14757, file: hack/mssntp-14757/Containerfile.dc }
+          - { image: chrony,        context: hack/mssntp-14757, file: hack/mssntp-14757/Containerfile.chrony }
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

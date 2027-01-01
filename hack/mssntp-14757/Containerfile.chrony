@@ -15,9 +15,13 @@
 
 FROM debian:12-slim AS builder
 RUN apt-get update \
- && apt-get install -y --no-install-recommends gcc make bison libc6-dev \
+ && apt-get install -y --no-install-recommends gcc make bison libc6-dev git ca-certificates \
  && rm -rf /var/lib/apt/lists/*
-COPY chrony-mssntp /chrony
+# Source = fork mssntp-ext de Marcel Ritter (chrony patché ExtendedAuthenticator), commit ÉPINGLÉ — cloné
+# en CI (partial clone + checkout du SHA). Reproductible ; le grep échoue le build si le SHA ne correspond pas.
+RUN git clone --filter=blob:none --branch mssntp-ext https://gitlab.com/linuxrrze/chrony.git /chrony \
+ && git -C /chrony checkout c735199 \
+ && git -C /chrony rev-parse HEAD | grep -q '^c735199'
 WORKDIR /chrony
 # Signature MS-SNTP = Samba (ntp_signd). Côté chrony : pas de crypto, pas de libcap, pas de
 # privdrop (le conteneur tourne déjà root, caps gérées par le SecurityContext k8s), pas de
