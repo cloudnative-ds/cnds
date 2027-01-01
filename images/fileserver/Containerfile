@@ -2,7 +2,7 @@
 # un conteneur d'init depuis l'image de l'opérateur (décision 0013). NSS winbind câblé pour que smbd
 # puisse résoudre les comptes du domaine (getpwuid après l'authentification Kerberos).
 FROM registry.fedoraproject.org/fedora:44@sha256:f8593ba07b355b0af185181d590bce9b32c4f390bb125a15829059755c8a5052
-ARG SAMBA_VERSION=4.24.7-1.fc44
+ARG SAMBA_VERSION=4.24.10-1.fc44
 RUN dnf -y install --setopt=install_weak_deps=False \
       samba-$SAMBA_VERSION samba-client-$SAMBA_VERSION samba-tools-$SAMBA_VERSION \
       samba-winbind-$SAMBA_VERSION samba-winbind-clients-$SAMBA_VERSION samba-winbind-modules-$SAMBA_VERSION \
