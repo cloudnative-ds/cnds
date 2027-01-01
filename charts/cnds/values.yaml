@@ -1,6 +1,6 @@
 # Images, épinglées par digest en production.
 image:
-  operator: ghcr.io/cloudnative-ds/cnds/operator:v0.0.25   # porte aussi l'agent injecté dans les pods DC (sélection chrony sidecar, bind9/trust/delegation, métriques cnds_, garde-fou compat). À épingler par digest en prod.
+  operator: ghcr.io/cloudnative-ds/cnds/operator:v0.1.0   # porte aussi l'agent injecté dans les pods DC (sélection chrony sidecar, bind9/trust/delegation, métriques cnds_, garde-fou compat). À épingler par digest en prod.
   # Image de l'agent injecté dans les pods DC/FS/gMSA (CNDS_AGENT_IMAGE). VIDE = on réutilise image.operator
   # (même binaire bundle). L'épingler SÉPARÉMENT (digest) permet de monter l'opérateur sans re-déclencher un
   # redémarrage des DC : sans ça, tout `helm upgrade` qui bouge image.operator bascule l'agent et redémarre les DC.
@@ -10,15 +10,15 @@ image:
   # (FL ≤ 2008R2). Pour les clients FL ≥ 2012 (MS-SNTP *Extended*, #14757), poser spec.image = dcMSSNTP sur le
   # SambaDomain (choix MANUEL, ADR 0001). Split TEMPORAIRE : à l'unification (#14757 mergé upstream), une seule
   # image → ce défaut la pointera et dcMSSNTP disparaît. Chrony = sidecar dédié (image.chrony), pas dans cette image.
-  dc: ghcr.io/cloudnative-ds/cnds/dc:v0.0.2
+  dc: ghcr.io/cloudnative-ds/cnds/dc:v0.1.0
   # Image DC « 2025 » : fork samba 4.26.0pre1 mssntp-ext (#14757) + chrony patché. Opt-in FL ≥ 2012 via spec.image.
-  dcMSSNTP: ghcr.io/cloudnative-ds/cnds/dc-mssntp:v0.0.2
-  chrony: ghcr.io/cloudnative-ds/cnds/chrony:v0.0.2   # sidecar NTP signé (MS-SNTP) des DC — image distroless dédiée (chrony patché #14757, FL 2012+), pas l'image DC
-  fileServer: ghcr.io/cloudnative-ds/cnds/fileserver:v0.0.2
-  radius: ghcr.io/cloudnative-ds/cnds/radius:v0.0.2
-  ldapProxy: ghcr.io/cloudnative-ds/cnds/ldap-proxy:v0.0.2   # federation gateway (LDAP->GSSAPI), spec.gateway
-  updateServer: ghcr.io/cloudnative-ds/cnds/update-server:v0.0.3   # serveur de mise à jour Windows (MS-WUSP), UpdateServer (métriques cnds_, garde-fou compat catalogue, CA hot-reload)
-  updateMirror: ghcr.io/cloudnative-ds/cnds/update-mirror:v0.0.3   # miroir upstream (MS-WSUSSS) zone Internet, UpdateMirror (retry push contenu + skip par-update)
+  dcMSSNTP: ghcr.io/cloudnative-ds/cnds/dc-mssntp:v0.1.0
+  chrony: ghcr.io/cloudnative-ds/cnds/chrony:v0.1.0   # sidecar NTP signé (MS-SNTP) des DC — image distroless dédiée (chrony patché #14757, FL 2012+), pas l'image DC
+  fileServer: ghcr.io/cloudnative-ds/cnds/fileserver:v0.1.0
+  radius: ghcr.io/cloudnative-ds/cnds/radius:v0.1.0
+  ldapProxy: ghcr.io/cloudnative-ds/cnds/ldap-proxy:v0.1.0   # federation gateway (LDAP->GSSAPI), spec.gateway
+  updateServer: ghcr.io/cloudnative-ds/cnds/update-server:v0.1.0   # serveur de mise à jour Windows (MS-WUSP), UpdateServer (métriques cnds_, garde-fou compat catalogue, CA hot-reload)
+  updateMirror: ghcr.io/cloudnative-ds/cnds/update-mirror:v0.1.0   # miroir upstream (MS-WSUSSS) zone Internet, UpdateMirror (retry push contenu + skip par-update)
   s3Uploader: public.ecr.aws/aws-cli/aws-cli:2.31.19@sha256:67d5cb702390c970b848af27bae1dd93672d677cc93510472f9b3feea2677f0c   # backup upload / restore pull (sees S3 creds + archive) — pin a digest in prod (S-12)
   pullPolicy: IfNotPresent
 

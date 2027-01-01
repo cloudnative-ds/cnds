@@ -6,9 +6,9 @@ description: >-
   RADIUS, Windows updates and backup/restore, all as cnds.dev/v1alpha1 resources.
 type: application
 # Chart version — bumped on any chart change.
-version: 0.0.3
+version: 0.1.0
 # Operator/images version this chart deploys.
-appVersion: "0.0.3"
+appVersion: "0.1.0"
 kubeVersion: ">=1.30.0-0"
 home: https://cnds.dev
 sources:
