@@ -50,6 +50,10 @@ jobs:
         env:
           DIGEST: ${{ steps.push.outputs.digest }}
         run: |
+          # cosign pousse la signature sur ghcr via le docker credential store — `helm registry login`
+          # ci-dessus ne l'alimente pas. On logge cosign explicitement, sinon l'upload de la signature
+          # échoue en UNAUTHORIZED (le push du chart, lui, réussit).
+          cosign login ghcr.io --username "${{ github.actor }}" --password "${{ secrets.GITHUB_TOKEN }}"
           cosign sign --yes \
             "ghcr.io/${{ github.repository }}/${{ steps.chart.outputs.name }}@${DIGEST}"
 
